@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-serif: var(--font-instrument-serif), Georgia, serif;
-  --font-sans: var(--font-inter-tight), var(--font-noto-sinhala), var(--font-noto-tamil), system-ui, -apple-system, sans-serif;
+  --font-serif: var(--font-dm-serif), Georgia, serif;
+  --font-sans: var(--font-dm-sans), var(--font-noto-sinhala), var(--font-noto-tamil), system-ui, -apple-system, sans-serif;
   --color-ivory: #FAF8F4;
   --color-ivory-muted: #F2EFE8;
   --color-forest: #14130f;
@@ -42,14 +42,14 @@ body {
   margin: 0;
   background-color: var(--bg-primary);
   color: var(--text-primary);
-  font-family: var(--font-inter-tight), var(--font-noto-sinhala), var(--font-noto-tamil), system-ui, sans-serif;
+  font-family: var(--font-dm-sans), var(--font-noto-sinhala), var(--font-noto-tamil), system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
 /* Editorial serif headings for English; clean legible scripts for Sinhala/Tamil */
 .font-display {
-  font-family: var(--font-instrument-serif), var(--font-noto-sinhala), var(--font-noto-tamil), Georgia, serif;
+  font-family: var(--font-dm-serif), var(--font-noto-sinhala), var(--font-noto-tamil), Georgia, serif;
   font-weight: 400;
 }
 
@@ -1164,3 +1164,20 @@ details > summary::-webkit-details-marker {
     display: none;
   }
 }
+/* Keep translated navigation and calls to action on one line */
+.topbar nav a,.topbar .button,.head-actions select,.brand{white-space:nowrap;flex-shrink:0}
+.topbar nav{min-width:0;flex-wrap:nowrap}
+.head-actions .button{max-width:none;white-space:nowrap;word-break:keep-all}
+.topbar{gap:20px}
+.head-actions{flex-shrink:0}
+@media(max-width:900px){.topbar nav{overflow-x:auto;scrollbar-width:none}.topbar nav::-webkit-scrollbar{display:none}.topbar nav a{white-space:nowrap}.head-actions .button{font-size:10px;padding:10px 12px}}
+
+/* Updated site type pairing: DM Sans + DM Serif Display, with Noto script faces */
+:root { --font-serif: var(--font-dm-serif), Georgia, serif; --font-sans: var(--font-dm-sans), var(--font-noto-sinhala), var(--font-noto-tamil), system-ui, sans-serif; }
+body { font-family: var(--font-dm-sans), var(--font-noto-sinhala), var(--font-noto-tamil), system-ui, sans-serif; }
+.font-display { font-family: var(--font-dm-serif), var(--font-noto-sinhala), var(--font-noto-tamil), Georgia, serif; }
+[data-lang='si'] .font-display, [data-lang='ta'] .font-display { font-family: var(--font-noto-sans-sinhala), var(--font-noto-sans-tamil), var(--font-dm-sans), sans-serif; }
+.cal-month-nav{grid-column:1 / -1;display:flex;align-items:center;justify-content:space-between;padding:0 0 .45rem;color:var(--text-primary)}
+.cal-month-nav strong{font-size:.85rem;font-weight:600}.cal-month-nav button{border:0;background:transparent;color:var(--text-primary);font-size:1.3rem;cursor:pointer;padding:.1rem .45rem}
+.cal-day{border:0;background:transparent;cursor:pointer}.cal-day:disabled{cursor:default}.cal-day.is-open:hover{outline:1px solid var(--accent-brass)}
+.cal-slot{font-family:inherit;color:var(--text-primary);cursor:pointer}.cal-slot:disabled{opacity:.4;cursor:not-allowed}.cal-preview-cta.is-disabled{opacity:.5;cursor:not-allowed}

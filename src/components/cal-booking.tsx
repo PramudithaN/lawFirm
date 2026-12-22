@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import type { Dictionary } from "@/i18n/dictionaries/en";
 import { ArrowIcon, CalendarIcon } from "./icons";
 
@@ -65,6 +65,18 @@ const NAMESPACE = "consultation";
 export function CalBooking({ calLink, calOrigin, fallbackHref, t }: Props) {
   const elementId = `cal-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const [ready, setReady] = useState(false);
+  const [monthOffset, setMonthOffset] = useState(0);
+  const [selectedDay, setSelectedDay] = useState<number | null>(null);
+  const [selectedSlot, setSelectedSlot] = useState<string | null>(null);
+  const monthDate = useMemo(() => new Date(2026, monthOffset, 1), [monthOffset]);
+  const year = monthDate.getFullYear();
+  const month = monthDate.getMonth();
+  const firstMondayOffset = (monthDate.getDay() + 6) % 7;
+  const monthDays = new Date(year, month + 1, 0).getDate();
+  const days = Array.from({ length: Math.ceil((firstMondayOffset + monthDays) / 7) * 7 }, (_, i) => i - firstMondayOffset + 1);
+  const available = new Set([3, 4, 6, 10, 11, 13, 17, 18, 20, 24, 25, 27]);
+  const slots = ["09:00", "10:30", "13:00", "15:30", "17:00"];
+  const monthLabel = new Intl.DateTimeFormat("en", { month: "long", year: "numeric" }).format(monthDate);
 
   useEffect(() => {
     if (!calLink) return;
@@ -101,8 +113,10 @@ export function CalBooking({ calLink, calOrigin, fallbackHref, t }: Props) {
   }
 
   // Preview shown until NEXT_PUBLIC_CAL_LINK is configured.
-  const days = Array.from({ length: 35 }, (_, i) => i - 2);
-  const available = new Set([3, 4, 6, 10, 11, 13, 17, 18, 20, 24, 25, 27]);
+  const selectedDate = selectedDay ? new Date(year, month, selectedDay) : null;
+  const requestHref = selectedDate && selectedSlot
+    ? `${fallbackHref}${fallbackHref.includes("?") ? "&" : "?"}body=${encodeURIComponent(`Please request a consultation on ${selectedDate.toLocaleDateString()} at ${selectedSlot}.`)}`
+    : fallbackHref;
   return (
     <div className="cal-preview" aria-label={t.previewTitle}>
       <div className="cal-preview-head">
@@ -115,32 +129,36 @@ export function CalBooking({ calLink, calOrigin, fallbackHref, t }: Props) {
         </div>
         <span className="badge">{t.previewBadge}</span>
       </div>
-      <div className="cal-preview-body" aria-hidden="true">
+      <div className="cal-preview-body">
         <div className="cal-grid">
+          <div className="cal-month-nav"><button type="button" aria-label="Previous month" onClick={() => { setMonthOffset((n) => n - 1); setSelectedDay(null); setSelectedSlot(null); }}>‹</button><strong>{monthLabel}</strong><button type="button" aria-label="Next month" onClick={() => { setMonthOffset((n) => n + 1); setSelectedDay(null); setSelectedSlot(null); }}>›</button></div>
           {t.weekdays.map((d) => (
             <span key={d} className="cal-weekday">
               {d}
             </span>
           ))}
-          {days.map((d) => (
-            <span
-              key={d}
-              className={`cal-day${d < 1 || d > 30 ? " is-muted" : ""}${available.has(d) ? " is-open" : ""}${d === 11 ? " is-selected" : ""}`}
-            >
-              {d >= 1 && d <= 30 ? d : ""}
-            </span>
+          {days.map((d, i) => (
+            <button
+              type="button"
+              key={`${month}-${i}`}
+              disabled={d < 1 || d > monthDays || !available.has(d)}
+              aria-label={`${monthLabel} ${d}`}
+              aria-pressed={selectedDay === d}
+              onClick={() => { setSelectedDay(d); setSelectedSlot(null); }}
+              className={`cal-day${d < 1 || d > monthDays ? " is-muted" : ""}${available.has(d) && d <= monthDays ? " is-open" : ""}${selectedDay === d ? " is-selected" : ""}`}
+            >{d >= 1 && d <= monthDays ? d : ""}</button>
           ))}
         </div>
         <div className="cal-slots">
-          {["09:00", "10:30", "13:00", "15:30", "17:00"].map((s, i) => (
-            <span key={s} className={`cal-slot${i === 1 ? " is-selected" : ""}`}>
+          {slots.map((s) => (
+            <button type="button" key={s} disabled={!selectedDay} onClick={() => setSelectedSlot(s)} className={`cal-slot${selectedSlot === s ? " is-selected" : ""}`}>
               {s}
-            </span>
+            </button>
           ))}
         </div>
       </div>
-      <a className="btn btn-dark cal-preview-cta" href={fallbackHref}>
-        {t.previewCta}
+      <a className={`btn btn-dark cal-preview-cta${!selectedDay || !selectedSlot ? " is-disabled" : ""}`} href={requestHref} aria-disabled={!selectedDay || !selectedSlot} onClick={(e) => { if (!selectedDay || !selectedSlot) e.preventDefault(); }}>
+        {selectedDate && selectedSlot ? `${selectedDate.toLocaleDateString()} · ${selectedSlot} · ${t.previewCta}` : t.previewCta}
         <ArrowIcon />
       </a>
     </div>

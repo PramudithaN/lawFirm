@@ -1,23 +1,23 @@
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
-import { Inter_Tight, Instrument_Serif, Noto_Sans_Sinhala, Noto_Sans_Tamil } from "next/font/google";
+import { DM_Sans, DM_Serif_Display, Noto_Sans_Sinhala, Noto_Sans_Tamil } from "next/font/google";
 import { hasLocale, locales } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { site } from "@/data/site";
 import "../globals.css";
 
-const sans = Inter_Tight({
+const sans = DM_Sans({
   subsets: ["latin"],
   weight: ["300", "400", "500", "600"],
-  variable: "--font-inter-tight",
+  variable: "--font-dm-sans",
   display: "swap",
 });
 
-const serif = Instrument_Serif({
+const serif = DM_Serif_Display({
   subsets: ["latin"],
   weight: "400",
   style: ["normal", "italic"],
-  variable: "--font-instrument-serif",
+  variable: "--font-dm-serif",
   display: "swap",
 });
 
