@@ -14,14 +14,6 @@ type Props = {
 
 export function SiteHeader({ lang, nav, siteName }: Props) {
   const [open, setOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
-
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -31,22 +23,24 @@ export function SiteHeader({ lang, nav, siteName }: Props) {
   }, [open]);
 
   const links = [
-    { href: "#about", label: nav.about },
+    { href: "#overview", label: nav.about },
     { href: "#services", label: nav.services },
-    { href: "#reach", label: nav.reach },
     { href: "#process", label: nav.process },
+    { href: "#reach", label: nav.reach },
     { href: "#faq", label: nav.faq },
   ];
 
   return (
-    <header className={`site-header${scrolled ? " is-scrolled" : ""}${open ? " is-open" : ""}`}>
-      <div className="header-pill">
-        <a className="brand" href="#top" aria-label={siteName}>
-          {siteName}
-          <span className="brand-dot">.</span>
-        </a>
+    <header className="hm-header">
+      <div className="hm-container hm-header-inner">
+        <div className="hm-brand-group">
+          <a className="hm-brand" href="#top" aria-label={siteName}>
+            {siteName}
+          </a>
+          <span className="hm-brand-sub">Colombo &middot; Corporate &amp; Cross-Border Law</span>
+        </div>
 
-        <nav className="header-nav" aria-label="Primary">
+        <nav className="hm-nav" aria-label="Primary">
           {links.map((l) => (
             <a key={l.href} href={l.href}>
               {l.label}
@@ -54,8 +48,8 @@ export function SiteHeader({ lang, nav, siteName }: Props) {
           ))}
         </nav>
 
-        <div className="header-actions">
-          <div className="lang-switch" role="group" aria-label={nav.language}>
+        <div className="hm-header-right">
+          <div className="hm-lang-switch" role="group" aria-label={nav.language}>
             {locales.map((l) => (
               <Link
                 key={l}
@@ -69,14 +63,16 @@ export function SiteHeader({ lang, nav, siteName }: Props) {
               </Link>
             ))}
           </div>
-          <a className="btn btn-dark btn-sm header-cta" href="#booking">
+
+          <a href="#booking" className="btn-accent hm-header-cta">
             {nav.book}
           </a>
+
           <button
             type="button"
-            className="menu-toggle"
+            className="hm-menu-toggle"
             aria-expanded={open}
-            aria-controls="mobile-menu"
+            aria-controls="mobile-nav"
             aria-label={open ? nav.close : nav.menu}
             onClick={() => setOpen((v) => !v)}
           >
@@ -85,18 +81,37 @@ export function SiteHeader({ lang, nav, siteName }: Props) {
         </div>
       </div>
 
-      <div id="mobile-menu" className="mobile-menu" hidden={!open}>
-        <nav aria-label="Mobile">
-          {links.map((l) => (
-            <a key={l.href} href={l.href} onClick={() => setOpen(false)}>
-              {l.label}
-            </a>
-          ))}
-        </nav>
-        <a className="btn btn-dark" href="#booking" onClick={() => setOpen(false)}>
-          {nav.book}
-        </a>
-      </div>
+      {open && (
+        <div
+          id="mobile-nav"
+          style={{
+            borderTop: "1px solid var(--border-subtle)",
+            padding: "1rem 1.5rem 1.5rem",
+            background: "var(--bg-primary)",
+          }}
+        >
+          <nav
+            aria-label="Mobile"
+            style={{ display: "flex", flexDirection: "column", gap: "0.85rem" }}
+          >
+            {links.map((l) => (
+              <a
+                key={l.href}
+                href={l.href}
+                onClick={() => setOpen(false)}
+                style={{
+                  color: "var(--text-primary)",
+                  textDecoration: "none",
+                  fontSize: "0.95rem",
+                  fontWeight: 500,
+                }}
+              >
+                {l.label}
+              </a>
+            ))}
+          </nav>
+        </div>
+      )}
     </header>
   );
 }

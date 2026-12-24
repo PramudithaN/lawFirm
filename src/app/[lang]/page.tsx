@@ -1,25 +1,15 @@
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CalBooking } from "@/components/cal-booking";
-import {
-  ArrowIcon,
-  CalendarIcon,
-  GlobeIcon,
-  IslandIcon,
-  LinkIcon,
-  MailIcon,
-  PlusIcon,
-  VideoIcon,
-} from "@/components/icons";
+import { BookingSystem } from "@/components/booking-system";
+import { PlusIcon } from "@/components/icons";
+import { ProcessSteps } from "@/components/process-steps";
 import { ReachMap, type RegionKey } from "@/components/reach-map";
 import { SiteHeader } from "@/components/site-header";
 import { cal, site } from "@/data/site";
-import { hasLocale, localeLabels, locales } from "@/i18n/config";
+import { hasLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
 
-const introIcons = [IslandIcon, GlobeIcon, VideoIcon];
-const bookingIcons = [CalendarIcon, MailIcon, LinkIcon];
 const regionOrder: RegionKey[] = ["australia", "eastasia", "europe", "gulf"];
 
 export default async function HomePage({ params }: PageProps<"/[lang]">) {
@@ -37,316 +27,309 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
     gulf: t.reach.regions.gulf.name,
   };
 
+  const processSteps = t.process.steps.map(([title, body], idx) => ({
+    step: String(idx + 1).padStart(2, "0"),
+    title,
+    body,
+  }));
+
   return (
     <div id="top" className="page-shell">
       <SiteHeader lang={lang} nav={t.nav} siteName={site.name} />
 
       <main>
-        {/* Hero */}
-        <section className="hero-section">
-          <div className="container hero-grid">
-            <div className="hero-copy">
-              <p className="eyebrow">{t.hero.eyebrow}</p>
-              <h1 className="font-display hero-title">{t.hero.title}</h1>
-              <p className="hero-lead">{t.hero.lead}</p>
-              <div className="cta-row">
-                <a className="btn btn-dark" href="#booking">
-                  {t.hero.primary}
-                  <ArrowIcon />
-                </a>
-                <a className="btn btn-outline" href="#reach">
-                  {t.hero.secondary}
-                </a>
-              </div>
-              <dl className="hero-stats">
-                {t.hero.stats.map(([value, label]) => (
-                  <div key={value} className="hero-stat">
-                    <dt className="font-display">{value}</dt>
-                    <dd>{label}</dd>
-                  </div>
-                ))}
-              </dl>
-            </div>
-
-            <div className="hero-media">
+        {/* 1. Finovate Full-Bleed Hero + 3-Card Showcase */}
+        <section className="fv-hero-wrap">
+          <div className="hm-container">
+            <div className="fv-hero">
               <Image
-                src="/colombo-sunset.jpg"
+                src="/about-consultation.jpg"
                 alt={t.hero.imageAlt}
                 fill
                 priority
-                sizes="(max-width: 960px) 100vw, 48vw"
-                className="cover-img"
+                sizes="(max-width: 960px) 100vw, 1200px"
+                style={{ objectFit: "cover", objectPosition: "center 30%" }}
               />
-            </div>
-          </div>
-        </section>
+              <div className="fv-hero-overlay" />
 
-        {/* Intro / About */}
-        <section id="about" className="section section-muted">
-          <div className="container">
-            <p className="eyebrow">{t.intro.eyebrow}</p>
-            <h2 className="font-display statement">{t.intro.statement}</h2>
-            <div className="cards-3">
-              {t.intro.cards.map((card, i) => {
-                const Icon = introIcons[i] ?? GlobeIcon;
-                return (
-                  <article key={card.title} className="info-card">
-                    <span className="card-icon">
-                      <Icon />
-                    </span>
-                    <h3 className="card-title">{card.title}</h3>
-                    <p className="card-text">{card.text}</p>
-                    <a className="card-link" href={card.href}>
-                      {card.cta}
-                      <ArrowIcon />
-                    </a>
-                  </article>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-
-        {/* Services */}
-        <section id="services" className="section">
-          <div className="container services-layout">
-            <div className="services-intro">
-              <p className="eyebrow">{t.services.eyebrow}</p>
-              <h2 className="font-display section-title">{t.services.title}</h2>
-              <p className="section-text">{t.services.text}</p>
-              <a className="btn btn-dark" href="#booking">
-                {t.services.cta}
-                <ArrowIcon />
-              </a>
-              <div className="services-media">
-                <Image
-                  src="/legal-scales.jpg"
-                  alt={t.services.imageAlt}
-                  fill
-                  sizes="(max-width: 960px) 100vw, 38vw"
-                  className="cover-img"
-                />
+              <div className="fv-hero-content">
+                <h1 className="ed-hero-title fv-hero-title">{t.hero.title}</h1>
+                <div className="fv-hero-actions">
+                  <a className="fv-btn-lime" href="#booking">
+                    {t.hero.primary}
+                  </a>
+                  <a className="fv-btn-circle" href="#booking" aria-label={t.hero.primary}>
+                    &#8599;
+                  </a>
+                </div>
               </div>
-            </div>
 
-            <div className="services-list">
-              {t.services.items.map(([title, description], i) => (
-                <article key={title} className="service-item">
-                  <span className="service-index">{String(i + 1).padStart(2, "0")}</span>
-                  <div>
-                    <h3 className="service-title">{title}</h3>
-                    <p className="service-desc">{description}</p>
+              <div className="fv-hero-tabs">
+                {t.hero.stats.map(([val, label], idx) => (
+                  <div
+                    key={val}
+                    className={`fv-hero-tab${idx === 0 ? " is-active" : ""}`}
+                  >
+                    <span>{val}</span>
+                    <small>{label}</small>
                   </div>
-                </article>
+                ))}
+              </div>
+            </div>
+
+            <div className="fv-cards">
+              <div className="fv-card">
+                <div className="fv-card-top">
+                  <span className="fv-card-pill">{t.intro.eyebrow}</span>
+                  <a href="#overview" className="fv-card-arrow" aria-label={t.nav.about}>
+                    &#8599;
+                  </a>
+                </div>
+                <h2 className="fv-card-title">{t.intro.statement}</h2>
+                <div className="fv-card-img">
+                  <Image
+                    src="/colombo-hero.jpg"
+                    alt={t.hero.imageAlt}
+                    fill
+                    sizes="(max-width: 900px) 100vw, 380px"
+                    style={{ objectFit: "cover" }}
+                  />
+                </div>
+              </div>
+
+              <div className="fv-card fv-card-lime">
+                <div className="fv-card-img" style={{ height: "210px", marginBottom: "1rem" }}>
+                  <Image
+                    src="/lawyer-portrait.jpg"
+                    alt={site.name}
+                    fill
+                    sizes="(max-width: 900px) 100vw, 380px"
+                    style={{ objectFit: "cover", objectPosition: "center 20%" }}
+                  />
+                </div>
+                <div className="fv-card-top" style={{ marginTop: "auto" }}>
+                  <div>
+                    <span className="fv-card-pill" style={{ background: "rgba(20,20,20,0.1)" }}>
+                      {t.reach.eyebrow}
+                    </span>
+                    <h2 className="fv-card-title" style={{ margin: "0.5rem 0 0" }}>
+                      {t.reach.title}
+                    </h2>
+                  </div>
+                  <a href="#reach" className="fv-card-arrow" aria-label={t.nav.reach}>
+                    &#8599;
+                  </a>
+                </div>
+              </div>
+
+              <div className="fv-card">
+                <div className="fv-card-top">
+                  <span className="fv-card-pill">{t.services.eyebrow}</span>
+                  <a href="#services" className="fv-card-arrow" aria-label={t.nav.services}>
+                    &#8599;
+                  </a>
+                </div>
+                <h2 className="fv-card-title">{t.services.title}</h2>
+                <div className="fv-card-img">
+                  <Image
+                    src="/justice-statue.jpg"
+                    alt={t.services.title}
+                    fill
+                    sizes="(max-width: 900px) 100vw, 380px"
+                    style={{ objectFit: "cover" }}
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* 2. Overview & Metrics (Editorial Split with Attorney Profile) */}
+        <section id="overview" className="ed-section">
+          <div className="hm-container ed-overview-grid">
+            <div className="ed-overview-left">
+              <div>
+                <h2 className="ed-heading">{t.services.title}</h2>
+                <p className="ed-overview-sub">{site.coordinates}</p>
+              </div>
+
+              <div className="ed-author-row">
+                <Image
+                  src="/lawyer-portrait.jpg"
+                  alt={site.name}
+                  width={42}
+                  height={42}
+                  className="ed-author-avatar"
+                />
+                <div>
+                  <div className="ed-author-name">{site.name}</div>
+                  <div className="ed-author-role">Colombo Chambers &middot; Sri Lanka</div>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <p className="ed-eyebrow" style={{ color: "#141414" }}>{t.intro.eyebrow}</p>
+              <p className="ed-overview-lead">{t.intro.statement}</p>
+              <p className="ed-overview-body">{t.hero.lead}</p>
+            </div>
+          </div>
+        </section>
+
+        {/* 3. Practice Areas (Clean Numbered 2-Column Split) */}
+        <section id="services" className="ed-section">
+          <div className="hm-container sv-split">
+            <div className="sv-left">
+              <div className="sv-eyebrow">
+                <span className="sv-dot" aria-hidden="true" />
+                {t.services.eyebrow}
+              </div>
+              <h2 className="ed-heading">{t.services.title}</h2>
+              <p className="sv-lead">{t.services.text}</p>
+            </div>
+
+            <div className="sv-list">
+              {t.services.items.map(([title, body], idx) => (
+                <div key={title} className="sv-row">
+                  <span className="sv-num">{String(idx + 1).padStart(2, "0")}.</span>
+                  <div>
+                    <h3 className="sv-title">{title}</h3>
+                    <p className="sv-desc">{body}</p>
+                  </div>
+                </div>
               ))}
             </div>
           </div>
         </section>
 
-        {/* Rooted in Colombo */}
-        <section className="section section-dark">
-          <div className="container colombo-grid">
-            <div className="colombo-copy">
-              <p className="eyebrow eyebrow-light">{t.colombo.eyebrow}</p>
-              <h2 className="font-display section-title section-title-light">{t.colombo.title}</h2>
-              <p className="section-text section-text-light">{t.colombo.text}</p>
-              <div className="cta-row">
-                <a className="btn btn-light" href="#booking">
-                  {t.colombo.primary}
-                  <ArrowIcon />
+        {/* 4. Cross-Border Reach (Light Global Network Split) */}
+        <section id="reach" className="ed-section gn-section">
+          <div className="hm-container gn-grid">
+            <div className="gn-left">
+              <span className="fq-badge">{t.reach.eyebrow}</span>
+              <h2 className="ed-heading" style={{ marginTop: "0.5rem" }}>
+                {t.reach.title}
+              </h2>
+              <p className="gn-lead">{t.intro.statement}</p>
+
+              <div className="gn-actions">
+                <a className="fv-btn-lime" href="#booking">
+                  {t.hero.primary} &rarr;
                 </a>
-                <a className="btn btn-outline-light" href="#process">
-                  {t.colombo.secondary}
+                <a className="bn-btn-dark" href="#services">
+                  {t.nav.services}
                 </a>
               </div>
-              <div className="colombo-meta">
-                <span className="chip">{t.colombo.chip}</span>
-                <span className="coords">{site.coordinates}</span>
+
+              <div className="gn-stats">
+                {t.hero.stats.map(([val, label]) => (
+                  <div key={val} className="gn-stat-card">
+                    <div className="gn-stat-val">{val}</div>
+                    <div className="gn-stat-lbl">{label}</div>
+                  </div>
+                ))}
               </div>
             </div>
 
-            <div className="colombo-media">
-              <Image
-                src="/colombo-skyline.jpg"
-                alt={t.colombo.imageAlt}
-                fill
-                sizes="(max-width: 960px) 100vw, 48vw"
-                className="cover-img"
+            <div className="gn-right">
+              <div className="gn-float-pill is-top">{t.reach.colombo} &middot; Hub</div>
+              <ReachMap
+                label={t.reach.title}
+                colomboLabel={t.reach.colombo}
+                regionNames={regionNames}
               />
+              <div className="gn-float-pill is-bottom">
+                {regionOrder.map((k) => t.reach.regions[k].name).join(" · ")}
+              </div>
             </div>
           </div>
         </section>
 
-        {/* Global Reach */}
-        <section id="reach" className="section section-muted">
-          <div className="container">
-            <div className="section-header">
-              <p className="eyebrow">{t.reach.eyebrow}</p>
-              <h2 className="font-display section-title">{t.reach.title}</h2>
-              <p className="section-text">{t.reach.text}</p>
-            </div>
+        {/* 5. Process (Homecraft Interactive Horizontal Accordion) */}
+        <section id="process" className="ed-section">
+          <div className="hm-container">
+            <p className="ed-eyebrow">{t.process.eyebrow}</p>
+            <h2 className="ed-heading">{t.process.title}</h2>
 
-            <ReachMap
-              label={t.reach.mapLabel}
-              colomboLabel={t.reach.colombo}
-              regionNames={regionNames}
-            />
-
-            <div className="reach-grid">
-              <article className="region-card region-card-home">
-                <p className="region-kicker">{t.reach.colombo}</p>
-                <h3 className="region-name">{t.reach.homeTitle}</h3>
-                <p className="region-desc">{t.reach.homeText}</p>
-              </article>
-
-              {regionOrder.map((key) => {
-                const region = t.reach.regions[key];
-                return (
-                  <article key={key} className="region-card">
-                    <div className="region-head">
-                      <h3 className="region-name">{region.name}</h3>
-                      <span className="region-count">
-                        {region.countries.length} {t.reach.countLabel}
-                      </span>
-                    </div>
-                    <ul className="country-list">
-                      {region.countries.map((country) => (
-                        <li key={country}>{country}</li>
-                      ))}
-                    </ul>
-                  </article>
-                );
-              })}
-            </div>
+            <ProcessSteps steps={processSteps} />
           </div>
         </section>
 
-        {/* Process */}
-        <section id="process" className="section">
-          <div className="container">
-            <div className="section-header">
-              <p className="eyebrow">{t.process.eyebrow}</p>
-              <h2 className="font-display section-title">{t.process.title}</h2>
-              <p className="section-text">{t.process.text}</p>
+        {/* 6. FAQ (Centered Pill Accordion Cards) */}
+        <section id="faq" className="ed-section">
+          <div className="hm-container">
+            <div className="fq-head">
+              <span className="fq-badge">{t.faq.eyebrow}</span>
+              <h2 className="ed-heading">{t.faq.title}</h2>
             </div>
 
-            <ol className="process-grid">
-              {t.process.steps.map(([title, text], i) => (
-                <li key={title} className="process-step">
-                  <span className="step-num">{String(i + 1).padStart(2, "0")}</span>
-                  <h3 className="step-title">{title}</h3>
-                  <p className="step-text">{text}</p>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </section>
-
-        {/* Booking */}
-        <section id="booking" className="section section-muted">
-          <div className="container booking-grid">
-            <div className="booking-copy">
-              <p className="eyebrow">{t.booking.eyebrow}</p>
-              <h2 className="font-display section-title">{t.booking.title}</h2>
-              <p className="section-text">{t.booking.text}</p>
-
-              <ul className="booking-points">
-                {t.booking.points.map((point, i) => {
-                  const Icon = bookingIcons[i] ?? CalendarIcon;
-                  return (
-                    <li key={point}>
-                      <span className="point-icon">
-                        <Icon />
-                      </span>
-                      <span>{point}</span>
-                    </li>
-                  );
-                })}
-              </ul>
-
-              <p className="booking-note">{t.booking.note}</p>
-            </div>
-
-            <div className="booking-widget">
-              <CalBooking
-                calLink={cal.link}
-                calOrigin={cal.origin}
-                fallbackHref={bookingFallbackHref}
-                t={t.booking}
-              />
-            </div>
-          </div>
-        </section>
-
-        {/* FAQ */}
-        <section id="faq" className="section">
-          <div className="container faq-layout">
-            <div className="faq-intro">
-              <p className="eyebrow">{t.faq.eyebrow}</p>
-              <h2 className="font-display section-title">{t.faq.title}</h2>
-            </div>
-
-            <div className="faq-list">
-              {t.faq.items.map(([question, answer]) => (
-                <details key={question} className="faq-item">
-                  <summary className="faq-summary">
-                    <span>{question}</span>
-                    <span className="faq-icon">
+            <div className="fq-list">
+              {t.faq.items.map(([q, a], idx) => (
+                <details key={q} className="fq-item" open={idx === 1}>
+                  <summary className="fq-summary">
+                    <span className="fq-num">{idx + 1}</span>
+                    <span className="fq-q">{q}</span>
+                    <span className="fq-toggle" aria-hidden="true">
                       <PlusIcon />
                     </span>
                   </summary>
-                  <p className="faq-answer">{answer}</p>
+                  <div className="fq-answer">{a}</div>
                 </details>
               ))}
+            </div>
+
+            <div className="fq-footer">
+              <span>Have any other questions?</span>{" "}
+              <a href="#booking">Contact Us &rarr;</a>
             </div>
           </div>
         </section>
 
-        {/* Contact CTA */}
-        <section className="section section-dark contact-section">
-          <div className="container contact-inner">
-            <p className="eyebrow eyebrow-light">{t.contact.eyebrow}</p>
-            <h2 className="font-display section-title section-title-light">{t.contact.title}</h2>
-            <p className="section-text section-text-light">{t.contact.text}</p>
-            <div className="cta-row cta-row-center">
-              <a className="btn btn-light" href={mailtoHref}>
-                <MailIcon />
-                {t.contact.email}
-              </a>
-              <a className="btn btn-outline-light" href="#booking">
-                {t.contact.book}
-                <ArrowIcon />
-              </a>
-            </div>
+        {/* 7. Consultation / Booking (Full-Width 3-Column Booking System) */}
+        <section id="booking" className="ed-section">
+          <div className="hm-container">
+            <p className="ed-eyebrow">{t.booking.eyebrow}</p>
+            <h2 className="ed-heading">{t.booking.title}</h2>
+
+            <BookingSystem
+              firmName={site.name}
+              email={site.email}
+              title={t.booking.title}
+            />
           </div>
         </section>
       </main>
 
-      <footer className="site-footer">
-        <div className="container">
-          <div className="footer-grid">
-            <div className="footer-brand">
-              <a className="brand" href="#top">
+      {/* 8. Footer (Homecraft + Retail Law Group Style) */}
+      <footer className="ed-footer">
+        <div className="hm-container">
+          <div className="ed-footer-grid">
+            <div>
+              <div
+                className="font-display"
+                style={{ fontSize: "1.5rem", marginBottom: "0.75rem" }}
+              >
                 {site.name}
-                <span className="brand-dot">.</span>
-              </a>
-              <p className="footer-tagline">{t.footer.tagline}</p>
+              </div>
+              <p style={{ fontSize: "0.85rem", opacity: 0.82, maxWidth: "32ch", lineHeight: 1.6 }}>
+                {t.footer.tagline}
+              </p>
             </div>
 
             <div>
-              <h3 className="footer-heading">{t.footer.explore}</h3>
-              <ul className="footer-links">
+              <h3 className="ed-footer-col-title">{t.nav.services}</h3>
+              <ul className="ed-footer-links">
                 <li>
-                  <a href="#about">{t.nav.about}</a>
+                  <a href="#overview">{t.nav.about}</a>
                 </li>
                 <li>
                   <a href="#services">{t.nav.services}</a>
                 </li>
                 <li>
-                  <a href="#reach">{t.nav.reach}</a>
+                  <a href="#process">{t.nav.process}</a>
                 </li>
                 <li>
-                  <a href="#process">{t.nav.process}</a>
+                  <a href="#reach">{t.nav.reach}</a>
                 </li>
                 <li>
                   <a href="#faq">{t.nav.faq}</a>
@@ -355,37 +338,41 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
             </div>
 
             <div>
-              <h3 className="footer-heading">{t.footer.languages}</h3>
-              <ul className="footer-links">
-                {locales.map((l) => (
-                  <li key={l}>
-                    <Link href={`/${l}`} hrefLang={l} lang={l}>
-                      {localeLabels[l].name}
-                    </Link>
-                  </li>
-                ))}
+              <h3 className="ed-footer-col-title">Contact</h3>
+              <ul className="ed-footer-links">
+                <li>
+                  <a href={mailtoHref}>{site.email}</a>
+                </li>
+                <li>
+                  <a href="#booking">{t.nav.book}</a>
+                </li>
+                <li style={{ fontSize: "0.82rem", opacity: 0.78 }}>{site.coordinates}</li>
               </ul>
             </div>
 
             <div>
-              <h3 className="footer-heading">{t.footer.contact}</h3>
-              <ul className="footer-links">
+              <h3 className="ed-footer-col-title">{t.nav.language}</h3>
+              <ul className="ed-footer-links">
                 <li>
-                  <a href={mailtoHref}>{site.email}</a>
+                  <Link href="/en">English</Link>
                 </li>
-                <li className="footer-coords">{site.coordinates}</li>
+                <li>
+                  <Link href="/si">සිංහල</Link>
+                </li>
+                <li>
+                  <Link href="/ta">தமிழ்</Link>
+                </li>
               </ul>
             </div>
           </div>
 
-          <div className="footer-bottom">
-            <p className="footer-disclaimer">{t.footer.disclaimer}</p>
-            <div className="footer-legal">
-              <span>
-                © 2026 {site.name}. {t.footer.rights}
-              </span>
-              <span>{t.footer.credit}</span>
-            </div>
+          <div className="ed-footer-wordmark" aria-hidden="true">
+            {site.name}
+          </div>
+
+          <div className="ed-footer-bottom">
+            <span>{t.footer.rights}</span>
+            <span>Colombo &middot; Sri Lanka</span>
           </div>
         </div>
       </footer>
