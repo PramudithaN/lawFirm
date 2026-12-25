@@ -1,4 +1,4 @@
-# Faiz Law — Colombo legal website
+# Faiz Law: Colombo legal website
 
 A multilingual client-facing website concept for a Colombo legal practice, designed to help clients in Sri Lanka and abroad understand the firm's services and arrange an initial consultation.
 
