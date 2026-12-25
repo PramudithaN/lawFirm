@@ -32,7 +32,7 @@ export function CredentialsModal({ ctaLabel, modalTitle, modalNote, verifiedTag 
             <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{verifiedTag}</span>
           </span>
-          <span className="font-mono text-[11.5px] text-white/55">
+          <span className="text-[12px] font-medium tabular-nums text-white/60">
             {site.leadCounsel.baslId}
           </span>
         </div>

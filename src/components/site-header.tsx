@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowUpRight, Menu, X } from "lucide-react";
+import { ArrowUpRight, Loader2, Menu, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { site } from "@/data/site";
@@ -21,6 +21,7 @@ export function SiteHeader({ lang, nav, ui, siteName }: Props) {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [activeId, setActiveId] = useState<string>("");
+  const [switchingLang, setSwitchingLang] = useState<Locale | null>(null);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12);
@@ -69,8 +70,8 @@ export function SiteHeader({ lang, nav, ui, siteName }: Props) {
     <header
       className={`sticky top-0 z-50 transition-all duration-200 ${
         scrolled
-          ? "bg-white/90 backdrop-blur-md border-b border-[#E6E8EE] shadow-[0_1px_12px_rgba(11,18,32,0.04)]"
-          : "bg-white/80 backdrop-blur-sm border-b border-transparent"
+          ? "bg-white/92 backdrop-blur-md border-b border-[#E6E8EE] shadow-[0_1px_12px_rgba(11,18,32,0.04)]"
+          : "bg-white/85 backdrop-blur-sm border-b border-transparent"
       }`}
     >
       <div className="mx-auto flex h-16 max-w-[1140px] items-center justify-between gap-4 px-4 sm:px-6">
@@ -80,7 +81,7 @@ export function SiteHeader({ lang, nav, ui, siteName }: Props) {
           className="flex items-center gap-2.5 no-underline group"
           aria-label={siteName}
         >
-          <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#0B1220] text-[12px] font-bold tracking-tight text-white">
+          <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#0B1220] text-[12px] font-heading font-bold tracking-tight text-white">
             FL
           </span>
           <span className="font-heading text-[16px] font-semibold tracking-[-0.02em] text-[#0B1220]">
@@ -108,7 +109,7 @@ export function SiteHeader({ lang, nav, ui, siteName }: Props) {
           })}
         </nav>
 
-        {/* Right: Compact Language Switcher + Sleek CTA */}
+        {/* Right: Language Switcher with Pending Loader + Sleek CTA */}
         <div className="flex items-center gap-2.5 shrink-0">
           <div
             className="inline-flex items-center rounded-lg border border-[#E6E8EE] bg-[#F8F9FB] p-0.5"
@@ -117,6 +118,7 @@ export function SiteHeader({ lang, nav, ui, siteName }: Props) {
           >
             {locales.map((l) => {
               const active = l === lang;
+              const isSwitching = switchingLang === l && !active;
               return (
                 <Link
                   key={l}
@@ -125,13 +127,20 @@ export function SiteHeader({ lang, nav, ui, siteName }: Props) {
                   lang={l}
                   aria-current={active ? "true" : undefined}
                   title={localeLabels[l].name}
-                  className={`inline-flex h-7 min-w-[30px] items-center justify-center rounded-md px-2 text-[12px] font-medium transition-all no-underline ${
+                  onClick={() => {
+                    if (!active) setSwitchingLang(l);
+                  }}
+                  className={`inline-flex h-7 min-w-[32px] items-center justify-center gap-1 rounded-md px-2 text-[12px] font-medium transition-all no-underline ${
                     active
                       ? "bg-white text-[#0B1220] shadow-[0_1px_2px_rgba(11,18,32,0.08)]"
                       : "text-[#697586] hover:text-[#0B1220]"
                   }`}
                 >
-                  {localeLabels[l].short}
+                  {isSwitching ? (
+                    <Loader2 className="h-3 w-3 animate-spin text-[#2563EB]" aria-hidden="true" />
+                  ) : (
+                    localeLabels[l].short
+                  )}
                 </Link>
               );
             })}

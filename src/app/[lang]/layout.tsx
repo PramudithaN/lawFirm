@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import {
-  IBM_Plex_Mono,
   Inter,
   Noto_Sans_Sinhala,
   Noto_Sans_Tamil,
@@ -24,13 +23,6 @@ const sans = Inter({
   subsets: ["latin"],
   weight: ["400", "500", "600"],
   variable: "--font-sans",
-  display: "swap",
-});
-
-const mono = IBM_Plex_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500"],
-  variable: "--font-mono",
   display: "swap",
 });
 
@@ -88,7 +80,7 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
     <html
       lang={lang}
       data-lang={lang}
-      className={`${display.variable} ${sans.variable} ${mono.variable} ${sinhala.variable} ${tamil.variable}`}
+      className={`${display.variable} ${sans.variable} ${sinhala.variable} ${tamil.variable}`}
     >
       <body className="antialiased selection:bg-[#2563EB] selection:text-white">
         <MotionProvider>{children}</MotionProvider>

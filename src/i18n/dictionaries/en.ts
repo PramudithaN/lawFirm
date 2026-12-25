@@ -33,14 +33,14 @@ const en = {
     allRegionsLabel: "All regions",
     regionLiveTime: "Local time",
     colomboTimeNow: "Colombo (IST)",
-    timezoneBridgeNote: "Every booking slot automatically converts to your local time — no math needed.",
+    timezoneBridgeNote: "Every booking slot automatically converts to your local time, with no manual conversion needed.",
     overseasCountLabel: "Overseas countries",
     provincesCountLabel: "All 9 provinces",
     enrolledLabel: "Supreme Court enrolled",
     credentialsVerifiedTag: "Verified Supreme Court & BASL",
     preferPersonTitle: "Prefer to speak with someone before booking?",
     preferPersonText: "Message our Colombo chambers directly on WhatsApp or Viber and we will guide you step by step.",
-    copied: "Copied ✓",
+    copied: "Copied",
     copy: "Copy",
     scrollTop: "Back to top",
     mobileBook: "Book Call",
@@ -51,7 +51,7 @@ const en = {
   hero: {
     eyebrow: "Colombo Chambers · Sri Lankan Law",
     title: "Sri Lankan legal counsel, handled clearly from Colombo.",
-    lead: "Property deeds, family matters, business contracts and disputes — direct counsel for clients across all 9 provinces and Sri Lankans living worldwide.",
+    lead: "Property deeds, family matters, business contracts, and disputes. Direct counsel for clients across all 9 provinces and Sri Lankans living worldwide.",
     primary: "Book a 30-min call",
     secondary: "Explore services",
     jurisdictionBadge: "Exclusively Sri Lankan Law",
@@ -65,7 +65,7 @@ const en = {
   intro: {
     eyebrow: "Introduction",
     statement:
-      "A Colombo law firm built for Sri Lankans everywhere — so distance, language, or legal jargon never stand between you and your affairs at home.",
+      "A Colombo law firm built for Sri Lankans everywhere, so distance, language, or legal jargon never stand between you and your affairs at home.",
     cards: [
       {
         title: "Throughout Sri Lanka",
@@ -155,9 +155,9 @@ const en = {
   colombo: {
     eyebrow: "03 · The Firm & Credentials",
     title: "Rooted in Colombo. Built for clarity and distance.",
-    text: "Whether you live in Sri Lanka or abroad, you speak directly with our Colombo chambers — with plain explanations, strict confidentiality, and written fee agreements before any work begins.",
+    text: "Whether you live in Sri Lanka or abroad, you speak directly with our Colombo chambers, with plain explanations, strict confidentiality, and written fee agreements before any work begins.",
     highlights: [
-      ["Direct Counsel", "Speak directly with your Colombo Attorney-at-Law — never passed to call centers."],
+      ["Direct Counsel", "Speak directly with your Colombo Attorney-at-Law, never passed to call centers."],
       ["Written Fees Upfront", "Clear scope and costs agreed in writing before any further work begins."],
       ["Private & Confidential", "Protected online video or WhatsApp meetings in your own time zone."],
     ],
@@ -197,7 +197,7 @@ const en = {
   },
   process: {
     eyebrow: "04 · How It Works",
-    title: "Four simple steps — no surprises",
+    title: "Four simple steps, no surprises",
     text: "Everything is clear from the very first click so you always know what happens next.",
     steps: [
       ["Pick a time", "Choose a date and slot shown automatically in your local time zone."],
@@ -245,6 +245,9 @@ const en = {
     prevMonth: "Previous month",
     nextMonth: "Next month",
     noDateHint: "Select a date on the calendar to view available times.",
+    slotsLeft: "slots left",
+    slotLeft: "slot left",
+    slotBooked: "Booked",
     colomboTimeLabel: "Sri Lanka time (IST)",
     localTimeLabel: "Your local time",
     step1Label: "1. Date & Time",
@@ -253,7 +256,7 @@ const en = {
     yourSelectionLabel: "Your Consultation Summary",
     feeLabel: "Flat consultation fee",
     formatLabel: "Format",
-    videoCallLabel: "Video Call (Google Meet / WhatsApp)",
+    videoCallLabel: "Video Call (Google Meet or WhatsApp)",
     countryLabel: "Country you live in",
     countryPlaceholder: "e.g. Sri Lanka, Australia, UK, UAE",
     topicLabel: "Legal area",
@@ -268,13 +271,22 @@ const en = {
     payStepOne: "Step 1: Complete payment via LankaQR or Bank Transfer",
     payStepTwo: "Step 2: Enter your payment receipt or reference number",
     lankaQrTitle: "LankaQR (Sri Lanka Apps)",
-    bankTransferTitle: "Bank Transfer / SWIFT (Overseas)",
+    bankTransferTitle: "Bank Transfer or SWIFT (Overseas)",
     slipLabel: "Payment receipt or reference number",
     slipPlaceholder: "e.g. TXN-948201 or bank slip number",
     submitPaymentCta: "Confirm Booking & Submit Reference",
     confirmedTitle: "Reservation Submitted (Pending Verification)",
-    confirmedDesc: "Our Colombo chambers will verify your payment reference and email your Google Meet / WhatsApp consultation link along with 24-hour and 1-hour reminders.",
+    confirmedDesc: "Our Colombo chambers will verify your payment reference and email your Google Meet or WhatsApp consultation link along with 24-hour and 1-hour reminders.",
     bookAnother: "Book another slot",
+    errors: {
+      nameRequired: "Please enter your full name so counsel knows who they are meeting.",
+      emailRequired: "Please enter your email address so we can send your meeting link.",
+      emailInvalid: "That does not look like a valid email address. Please check for typos.",
+      countryRequired: "Please tell us which country you currently live in.",
+      summaryRequired: "Please add a short non-confidential summary of your matter.",
+      pdpaRequired: "Please confirm your consent above before proceeding to payment.",
+      slipRequired: "Please enter your LankaQR or bank transfer receipt reference to confirm.",
+    },
   },
   faq: {
     eyebrow: "06 · Common Questions",
@@ -307,7 +319,7 @@ const en = {
   contact: {
     eyebrow: "Direct Human Support",
     title: "Have a quick question first?",
-    text: "Reach us directly on WhatsApp, Viber, or email for a short non-confidential question — we reply in English, Sinhala, or Tamil.",
+    text: "Reach us directly on WhatsApp, Viber, or email for a short non-confidential question. We reply in English, Sinhala, or Tamil.",
     email: "Email the firm",
     book: "Book a consultation",
   },

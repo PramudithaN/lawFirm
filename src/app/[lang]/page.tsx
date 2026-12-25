@@ -41,7 +41,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
             </div>
 
             <div className="lg:col-span-3">
-              <h3 className="font-mono text-[11px] font-medium uppercase tracking-wider text-white/50 mb-3">
+              <h3 className="text-[11.5px] font-semibold uppercase tracking-wider text-white/50 mb-3">
                 {t.footer.explore}
               </h3>
               <ul className="flex flex-col gap-2 list-none m-0 p-0 text-[13.5px]">
@@ -74,7 +74,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
             </div>
 
             <div className="lg:col-span-3">
-              <h3 className="font-mono text-[11px] font-medium uppercase tracking-wider text-white/50 mb-3">
+              <h3 className="text-[11.5px] font-semibold uppercase tracking-wider text-white/50 mb-3">
                 {t.footer.contact}
               </h3>
               <ul className="flex flex-col gap-2 list-none m-0 p-0 text-[13.5px]">
@@ -100,7 +100,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
             </div>
 
             <div className="lg:col-span-2">
-              <h3 className="font-mono text-[11px] font-medium uppercase tracking-wider text-white/50 mb-3">
+              <h3 className="text-[11.5px] font-semibold uppercase tracking-wider text-white/50 mb-3">
                 {t.footer.languages}
               </h3>
               <ul className="flex flex-col gap-2 list-none m-0 p-0 text-[13.5px]">

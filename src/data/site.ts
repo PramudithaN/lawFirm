@@ -2,11 +2,12 @@
  * Firm-level settings & SRS mock data in one place.
  */
 export type ContactChannel = {
+  id: "whatsapp" | "viber" | "wechat" | "kakao";
   label: string;
   value: string;
   href?: string;
   kind: "link" | "copy";
-  hint?: string;
+  hint: string;
 };
 
 export const site = {
@@ -25,13 +26,15 @@ export const site = {
   },
   channels: [
     {
+      id: "whatsapp",
       label: "WhatsApp",
       value: "+94 77 000 0000",
       href: "https://wa.me/94770000000",
       kind: "link",
-      hint: "Fastest reply",
+      hint: "Direct chat",
     },
     {
+      id: "viber",
       label: "Viber",
       value: "+94 77 000 0000",
       href: "viber://chat?number=%2B94770000000",
@@ -39,16 +42,18 @@ export const site = {
       hint: "Voice & chat",
     },
     {
+      id: "wechat",
       label: "WeChat (China)",
       value: "FaizLaw_Colombo",
       kind: "copy",
-      hint: "Tap to copy ID",
+      hint: "WeChat ID",
     },
     {
-      label: "Kakao / LINE (KR/JP)",
+      id: "kakao",
+      label: "Kakao & LINE (KR, JP)",
       value: "@faizlaw_lk",
       kind: "copy",
-      hint: "Tap to copy ID",
+      hint: "Messenger handle",
     },
   ] as ContactChannel[],
   bankFallback: {

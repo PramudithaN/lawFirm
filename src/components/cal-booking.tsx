@@ -2,6 +2,7 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import {
+  AlertCircle,
   ArrowLeft,
   ArrowRight,
   Building2,
@@ -11,11 +12,13 @@ import {
   ChevronRight,
   Clock,
   Copy,
+  Loader2,
   MessageCircle,
   QrCode,
   ShieldCheck,
 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { SelectMenu } from "@/components/select-menu";
 import { site } from "@/data/site";
 import type { Dictionary } from "@/i18n/get-dictionary";
 
@@ -28,8 +31,29 @@ type Props = {
   ui: Dictionary["ui"];
 };
 
+type FieldErrorKey = "name" | "email" | "country" | "summary" | "pdpa" | "slip";
+
 const IST_SLOTS = ["09:30", "11:00", "14:30", "16:00", "18:30", "20:00"] as const;
 const CONSULT_LANGUAGES = ["English", "සිංහල (Sinhala)", "தமிழ் (Tamil)"] as const;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function getBookedSlotsForDate(d: Date): Set<string> {
+  const seed = d.getFullYear() * 37 + d.getMonth() * 13 + d.getDate();
+  const patterns: readonly (readonly string[])[] = [
+    ["09:30", "14:30"],
+    ["11:00", "18:30", "20:00"],
+    ["09:30"],
+    ["11:00", "14:30", "16:00", "20:00"],
+    [],
+    ["14:30", "18:30"],
+  ];
+  return new Set(patterns[seed % patterns.length]);
+}
+
+function getOpenSlotsForDate(d: Date): string[] {
+  const booked = getBookedSlotsForDate(d);
+  return IST_SLOTS.filter((slot) => !booked.has(slot));
+}
 
 function format12hFrom24(hhmm: string): string {
   const [hStr, mStr] = hhmm.split(":");
@@ -61,6 +85,27 @@ function formatHoldTimer(seconds: number): string {
   return `${m}:${s}`;
 }
 
+function FieldError({ id, message }: { id: string; message?: string }) {
+  return (
+    <AnimatePresence initial={false}>
+      {message && (
+        <motion.p
+          id={id}
+          role="alert"
+          initial={{ opacity: 0, y: -4, height: 0 }}
+          animate={{ opacity: 1, y: 0, height: "auto" }}
+          exit={{ opacity: 0, y: -4, height: 0 }}
+          transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+          className="overflow-hidden flex items-start gap-1.5 text-[12.5px] font-medium text-[#DC2626] mt-1.5 mb-0 leading-snug"
+        >
+          <AlertCircle className="h-3.5 w-3.5 shrink-0 mt-0.5" aria-hidden="true" />
+          <span>{message}</span>
+        </motion.p>
+      )}
+    </AnimatePresence>
+  );
+}
+
 export function CalBooking({ firmName, email, practiceAreas, selectedTopic, t, ui }: Props) {
   const [today, setToday] = useState<Date | null>(null);
   const [viewYear, setViewYear] = useState(2026);
@@ -68,6 +113,7 @@ export function CalBooking({ firmName, email, practiceAreas, selectedTopic, t, u
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [selectedTime, setSelectedTime] = useState<string | null>(null);
   const [step, setStep] = useState<"pick" | "intake" | "payment" | "confirmed">("pick");
+  const [submitting, setSubmitting] = useState(false);
 
   const [consultLang, setConsultLang] = useState<string>(CONSULT_LANGUAGES[0]);
   const [topic, setTopic] = useState<string>(selectedTopic || practiceAreas[0] || "Property & Land");
@@ -83,6 +129,16 @@ export function CalBooking({ firmName, email, practiceAreas, selectedTopic, t, u
   const [slipRef, setSlipRef] = useState("");
   const [bookingRef, setBookingRef] = useState("");
   const [copiedField, setCopiedField] = useState<string | null>(null);
+  const [errors, setErrors] = useState<Partial<Record<FieldErrorKey, string>>>({});
+
+  const clearError = (key: FieldErrorKey) => {
+    setErrors((prev) => {
+      if (!prev[key]) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+  };
 
   useEffect(() => {
     if (selectedTopic && practiceAreas.includes(selectedTopic)) {
@@ -101,7 +157,8 @@ export function CalBooking({ firmName, email, practiceAreas, selectedTopic, t, u
       firstAvail.setDate(now.getDate() + 1);
       if (firstAvail.getDay() === 0) firstAvail.setDate(firstAvail.getDate() + 1);
       setSelectedDate(firstAvail);
-      setSelectedTime("16:00");
+      const openSlots = getOpenSlotsForDate(firstAvail);
+      setSelectedTime(openSlots.includes("16:00") ? "16:00" : (openSlots[0] ?? null));
     });
     return () => cancelAnimationFrame(raf);
   }, []);
@@ -129,6 +186,14 @@ export function CalBooking({ firmName, email, practiceAreas, selectedTopic, t, u
     return d >= today;
   };
 
+  const handleSelectDate = (d: Date) => {
+    setSelectedDate(d);
+    const open = getOpenSlotsForDate(d);
+    if (!selectedTime || !open.includes(selectedTime)) {
+      setSelectedTime(open[0] ?? null);
+    }
+  };
+
   const prevMonth = () => {
     if (viewMonth === 0) {
       setViewYear((y) => y - 1);
@@ -149,24 +214,75 @@ export function CalBooking({ firmName, email, practiceAreas, selectedTopic, t, u
 
   const shortDate = selectedDate
     ? `${t.months[selectedDate.getMonth()].slice(0, 3)} ${selectedDate.getDate()}, ${selectedDate.getFullYear()}`
-    : "—";
+    : "";
+
+  const bookedSlots = selectedDate ? getBookedSlotsForDate(selectedDate) : new Set<string>();
+  const openSlotCount = selectedDate ? IST_SLOTS.length - bookedSlots.size : 0;
 
   const selectedLocalTime =
-    selectedDate && selectedTime ? formatLocal12hFromIst(selectedDate, selectedTime) : "—";
-  const selectedColomboTime = selectedTime ? format12hFrom24(selectedTime) : "—";
+    selectedDate && selectedTime ? formatLocal12hFromIst(selectedDate, selectedTime) : "";
+  const selectedColomboTime = selectedTime ? format12hFrom24(selectedTime) : "";
 
   const handleIntakeSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!pdpaAccepted) return;
-    setHoldSeconds(1800);
-    setBookingRef(`FL-${String(Math.floor(100000 + Math.random() * 900000))}`);
-    setStep("payment");
+    if (submitting) return;
+
+    const nextErrors: Partial<Record<FieldErrorKey, string>> = {};
+    if (!name.trim()) nextErrors.name = t.errors.nameRequired;
+    if (!clientEmail.trim()) {
+      nextErrors.email = t.errors.emailRequired;
+    } else if (!EMAIL_RE.test(clientEmail.trim())) {
+      nextErrors.email = t.errors.emailInvalid;
+    }
+    if (!country.trim()) nextErrors.country = t.errors.countryRequired;
+    if (!summary.trim()) nextErrors.summary = t.errors.summaryRequired;
+    if (!pdpaAccepted) nextErrors.pdpa = t.errors.pdpaRequired;
+
+    if (Object.keys(nextErrors).length > 0) {
+      setErrors(nextErrors);
+      const firstIdMap: Record<FieldErrorKey, string> = {
+        name: "bk-name",
+        email: "bk-email",
+        country: "bk-country",
+        summary: "bk-summary",
+        pdpa: "bk-pdpa",
+        slip: "bk-slip",
+      };
+      const firstKey = (["name", "email", "country", "summary", "pdpa"] as const).find(
+        (k) => nextErrors[k],
+      );
+      if (firstKey) {
+        document.getElementById(firstIdMap[firstKey])?.focus();
+      }
+      return;
+    }
+
+    setErrors({});
+    setSubmitting(true);
+    setTimeout(() => {
+      setHoldSeconds(1800);
+      setBookingRef(`FL-${String(Math.floor(100000 + Math.random() * 900000))}`);
+      setSubmitting(false);
+      setStep("payment");
+    }, 380);
   };
 
   const handlePaymentSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!slipRef.trim()) return;
-    setStep("confirmed");
+    if (submitting) return;
+
+    if (!slipRef.trim()) {
+      setErrors({ slip: t.errors.slipRequired });
+      document.getElementById("bk-slip")?.focus();
+      return;
+    }
+
+    setErrors({});
+    setSubmitting(true);
+    setTimeout(() => {
+      setSubmitting(false);
+      setStep("confirmed");
+    }, 420);
   };
 
   const copyText = (key: string, value: string) => {
@@ -174,6 +290,13 @@ export function CalBooking({ firmName, email, practiceAreas, selectedTopic, t, u
     setCopiedField(key);
     setTimeout(() => setCopiedField(null), 1800);
   };
+
+  const inputClass = (hasError: boolean) =>
+    `h-10 w-full rounded-xl border px-3.5 text-[14px] text-[#0B1220] placeholder:text-[#9AA4B2] transition-all ${
+      hasError
+        ? "border-[#EF4444] bg-[#FEF2F2]/40 ring-2 ring-[#EF4444]/15"
+        : "border-[#DCE1EA] bg-white hover:border-[#B8C2D1] focus:border-[#2563EB]"
+    }`;
 
   const stepIndex = step === "pick" ? 1 : step === "intake" ? 2 : 3;
 
@@ -185,10 +308,10 @@ export function CalBooking({ firmName, email, practiceAreas, selectedTopic, t, u
 
   return (
     <div className="mt-8 max-w-[920px]">
-      <div className="rounded-2xl border border-[#E6E8EE] bg-white shadow-[0_14px_40px_rgba(11,18,32,0.05)] overflow-hidden">
+      <div className="rounded-2xl border border-[#E6E8EE] bg-white shadow-[0_14px_40px_rgba(11,18,32,0.05)] overflow-visible">
         {/* Sleek Top Bar */}
-        <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E6E8EE] bg-[#F8F9FB] px-5 py-3.5 sm:px-6">
-          <div className="flex items-center gap-2.5 text-[13.5px]">
+        <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-t-2xl border-b border-[#E6E8EE] bg-[#F8F9FB] px-5 py-3.5 sm:px-6">
+          <div className="flex items-center gap-2.5 text-[13.5px] tabular-nums">
             <span className="font-heading font-semibold text-[#0B1220]">{firmName}</span>
             <span className="text-[#CDD5DF]" aria-hidden="true">·</span>
             <span className="text-[#4B5565]">
@@ -206,8 +329,13 @@ export function CalBooking({ firmName, email, practiceAreas, selectedTopic, t, u
                     key={item.num}
                     type="button"
                     disabled={!isDone}
-                    onClick={() => isDone && setStep(item.target)}
-                    className={`inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[12px] font-medium whitespace-nowrap transition-colors ${
+                    onClick={() => {
+                      if (isDone) {
+                        setErrors({});
+                        setStep(item.target);
+                      }
+                    }}
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[12px] font-medium whitespace-nowrap transition-colors ${
                       isActive
                         ? "bg-[#0B1220] text-white"
                         : isDone
@@ -215,7 +343,9 @@ export function CalBooking({ firmName, email, practiceAreas, selectedTopic, t, u
                           : "text-[#697586]"
                     }`}
                   >
-                    <span className="font-mono text-[11px]">{isDone ? "✓" : item.num}</span>
+                    <span className="text-[11px] font-semibold tabular-nums">
+                      {isDone ? "✓" : item.num}
+                    </span>
                     <span>{item.label}</span>
                   </button>
                 );
@@ -236,164 +366,228 @@ export function CalBooking({ firmName, email, practiceAreas, selectedTopic, t, u
               className="p-5 sm:p-6"
             >
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pb-5 mb-5 border-b border-[#E6E8EE]">
-                <div className="flex flex-col gap-1">
-                  <label htmlFor="bk-topic" className="text-[12.5px] font-medium text-[#4B5565]">
-                    {t.topicLabel}
-                  </label>
-                  <select
-                    id="bk-topic"
-                    value={topic}
-                    onChange={(e) => setTopic(e.target.value)}
-                    className="h-10 w-full rounded-lg border border-[#DCE1EA] bg-white px-3 text-[14px] text-[#0B1220]"
-                  >
-                    {practiceAreas.map((area) => (
-                      <option key={area} value={area}>
-                        {area}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="flex flex-col gap-1">
-                  <label htmlFor="bk-lang" className="text-[12.5px] font-medium text-[#4B5565]">
-                    {t.languageLabel}
-                  </label>
-                  <select
-                    id="bk-lang"
-                    value={consultLang}
-                    onChange={(e) => setConsultLang(e.target.value)}
-                    className="h-10 w-full rounded-lg border border-[#DCE1EA] bg-white px-3 text-[14px] text-[#0B1220]"
-                  >
-                    {CONSULT_LANGUAGES.map((l) => (
-                      <option key={l} value={l}>
-                        {l}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                <SelectMenu
+                  label={t.topicLabel}
+                  value={topic}
+                  options={practiceAreas}
+                  onChange={setTopic}
+                />
+                <SelectMenu
+                  label={t.languageLabel}
+                  value={consultLang}
+                  options={CONSULT_LANGUAGES}
+                  onChange={setConsultLang}
+                />
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
-                {/* Compact Clean Calendar */}
-                <div className="md:col-span-6">
-                  <div className="flex items-center justify-between mb-3">
-                    <span className="text-[14.5px] font-semibold text-[#0B1220]">
-                      {t.months[viewMonth]} {viewYear}
-                    </span>
-                    <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={prevMonth}
-                        aria-label={t.prevMonth}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E6E8EE] bg-white text-[#4B5565] hover:text-[#0B1220] hover:bg-[#F8F9FB] cursor-pointer"
-                      >
-                        <ChevronLeft className="h-4 w-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={nextMonth}
-                        aria-label={t.nextMonth}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E6E8EE] bg-white text-[#4B5565] hover:text-[#0B1220] hover:bg-[#F8F9FB] cursor-pointer"
-                      >
-                        <ChevronRight className="h-4 w-4" />
-                      </button>
+              {!today ? (
+                <div
+                  className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start"
+                  aria-busy="true"
+                  aria-label={t.loading}
+                >
+                  <div className="md:col-span-6 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <div className="h-5 w-32 rounded-lg bg-[#EEF1F6] animate-pulse" />
+                      <div className="flex gap-1.5">
+                        <div className="h-8 w-8 rounded-xl bg-[#F3F5F8] animate-pulse" />
+                        <div className="h-8 w-8 rounded-xl bg-[#F3F5F8] animate-pulse" />
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-7 gap-1.5">
+                      {Array.from({ length: 35 }).map((_, i) => (
+                        <div key={i} className="h-10 rounded-xl bg-[#F3F5F8] animate-pulse" />
+                      ))}
                     </div>
                   </div>
-
-                  <div className="grid grid-cols-7 gap-1 mb-1.5 text-center">
-                    {t.weekdays.map((wd) => (
-                      <span key={wd} className="text-[11.5px] font-medium text-[#697586] py-1">
-                        {wd}
-                      </span>
-                    ))}
-                  </div>
-
-                  <div className="grid grid-cols-7 gap-1">
-                    {Array.from({ length: firstDayOffset }).map((_, i) => (
-                      <span key={`empty-${i}`} />
-                    ))}
-                    {Array.from({ length: daysInMonth }).map((_, idx) => {
-                      const dayNum = idx + 1;
-                      const d = new Date(viewYear, viewMonth, dayNum);
-                      const available = isBookable(d);
-                      const selected = isSameDay(selectedDate, d);
-                      return (
-                        <button
-                          key={dayNum}
-                          type="button"
-                          disabled={!available}
-                          onClick={() => setSelectedDate(d)}
-                          className={`h-9 rounded-lg text-[13.5px] font-medium transition-colors ${
-                            selected
-                              ? "bg-[#2563EB] text-white cursor-pointer"
-                              : available
-                                ? "text-[#0B1220] hover:bg-[#EFF4FF] hover:text-[#1D4ED8] cursor-pointer"
-                                : "text-[#CBD5E1] cursor-not-allowed"
-                          }`}
-                        >
-                          {dayNum}
-                        </button>
-                      );
-                    })}
+                  <div className="md:col-span-6 md:border-l md:border-[#E6E8EE] md:pl-6 space-y-4">
+                    <div className="flex justify-between">
+                      <div className="h-5 w-28 rounded-lg bg-[#EEF1F6] animate-pulse" />
+                      <div className="h-5 w-24 rounded-full bg-[#EFF4FF] animate-pulse" />
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                      {Array.from({ length: 6 }).map((_, i) => (
+                        <div key={i} className="h-10 rounded-xl bg-[#F3F5F8] animate-pulse" />
+                      ))}
+                    </div>
+                    <div className="h-10 rounded-xl bg-[#EEF1F6] animate-pulse" />
                   </div>
                 </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
+                  {/* Calendar */}
+                  <div className="md:col-span-6">
+                    <div className="flex items-center justify-between mb-3">
+                      <span className="text-[14.5px] font-semibold text-[#0B1220] tabular-nums">
+                        {t.months[viewMonth]} {viewYear}
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={prevMonth}
+                          aria-label={t.prevMonth}
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-[#E6E8EE] bg-white text-[#4B5565] hover:text-[#0B1220] hover:bg-[#F8F9FB] cursor-pointer"
+                        >
+                          <ChevronLeft className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={nextMonth}
+                          aria-label={t.nextMonth}
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-[#E6E8EE] bg-white text-[#4B5565] hover:text-[#0B1220] hover:bg-[#F8F9FB] cursor-pointer"
+                        >
+                          <ChevronRight className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </div>
 
-                {/* Clean Time Grid + Inline Dual-Clock Note */}
-                <div className="md:col-span-6 md:border-l md:border-[#E6E8EE] md:pl-6 flex flex-col gap-4">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <span className="text-[14.5px] font-semibold text-[#0B1220]">{shortDate}</span>
-                    <span className="text-[12px] text-[#697586]">{t.localTimeLabel}</span>
-                  </div>
+                    <div className="grid grid-cols-7 gap-1 mb-1.5 text-center">
+                      {t.weekdays.map((wd) => (
+                        <span key={wd} className="text-[11.5px] font-medium text-[#697586] py-1">
+                          {wd}
+                        </span>
+                      ))}
+                    </div>
 
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                    {selectedDate &&
-                      IST_SLOTS.map((slot) => {
-                        const active = selectedTime === slot;
-                        const local12h = formatLocal12hFromIst(selectedDate, slot);
+                    <div className="grid grid-cols-7 gap-1">
+                      {Array.from({ length: firstDayOffset }).map((_, i) => (
+                        <span key={`empty-${i}`} />
+                      ))}
+                      {Array.from({ length: daysInMonth }).map((_, idx) => {
+                        const dayNum = idx + 1;
+                        const d = new Date(viewYear, viewMonth, dayNum);
+                        const available = isBookable(d);
+                        const selected = isSameDay(selectedDate, d);
+                        const slotsRemaining = available ? getOpenSlotsForDate(d).length : 0;
+                        const isLow = slotsRemaining > 0 && slotsRemaining <= 2;
+
                         return (
                           <button
-                            key={slot}
+                            key={dayNum}
                             type="button"
-                            onClick={() => setSelectedTime(slot)}
-                            className={`h-10 rounded-lg border text-[13.5px] font-medium transition-colors cursor-pointer ${
-                              active
-                                ? "border-[#2563EB] bg-[#EFF4FF] text-[#1D4ED8] font-semibold"
-                                : "border-[#E6E8EE] bg-white text-[#0B1220] hover:border-[#CDD5DF] hover:bg-[#F8F9FB]"
+                            disabled={!available}
+                            onClick={() => handleSelectDate(d)}
+                            title={
+                              available
+                                ? `${slotsRemaining} ${slotsRemaining === 1 ? t.slotLeft : t.slotsLeft}`
+                                : undefined
+                            }
+                            className={`relative flex flex-col items-center justify-center h-10 rounded-xl text-[13.5px] font-medium tabular-nums transition-colors ${
+                              selected
+                                ? "bg-[#2563EB] text-white cursor-pointer"
+                                : available
+                                  ? "text-[#0B1220] hover:bg-[#EFF4FF] hover:text-[#1D4ED8] cursor-pointer"
+                                  : "text-[#CBD5E1] cursor-not-allowed"
                             }`}
                           >
-                            {local12h}
+                            <span className="leading-none">{dayNum}</span>
+                            {available && (
+                              <span
+                                aria-hidden="true"
+                                className={`mt-1 h-1 w-1 rounded-full ${
+                                  selected
+                                    ? "bg-white/80"
+                                    : isLow
+                                      ? "bg-[#D97706]"
+                                      : "bg-[#2563EB]/60"
+                                }`}
+                              />
+                            )}
                           </button>
                         );
                       })}
+                    </div>
                   </div>
 
-                  {selectedDate && selectedTime && (
-                    <div className="rounded-lg bg-[#F8F9FB] border border-[#E6E8EE] px-3.5 py-2.5 text-[12.5px] text-[#4B5565] flex flex-wrap items-center justify-between gap-2">
-                      <span>
-                        {t.colomboTimeLabel}: <strong className="font-mono text-[#0B1220]">{selectedColomboTime}</strong>
-                      </span>
-                      <span className="text-[#697586]">{t.videoCallLabel}</span>
+                  {/* Time Grid */}
+                  <div className="md:col-span-6 md:border-l md:border-[#E6E8EE] md:pl-6 flex flex-col gap-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5">
+                        <span className="text-[14.5px] font-semibold text-[#0B1220] tabular-nums">
+                          {shortDate}
+                        </span>
+                        {selectedDate && (
+                          <span
+                            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold tabular-nums ${
+                              openSlotCount <= 2
+                                ? "bg-[#FEF3C7] text-[#B45309]"
+                                : "bg-[#EFF4FF] text-[#1D4ED8]"
+                            }`}
+                          >
+                            <span
+                              className={`h-1.5 w-1.5 rounded-full ${
+                                openSlotCount <= 2 ? "bg-[#D97706]" : "bg-[#2563EB]"
+                              }`}
+                            />
+                            {openSlotCount} {openSlotCount === 1 ? t.slotLeft : t.slotsLeft}
+                          </span>
+                        )}
+                      </div>
+                      <span className="text-[12px] text-[#697586]">{t.localTimeLabel}</span>
                     </div>
-                  )}
 
-                  <button
-                    type="button"
-                    disabled={!selectedDate || !selectedTime}
-                    onClick={() => setStep("intake")}
-                    className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#0B1220] px-5 text-[14px] font-medium text-white hover:bg-[#1E293B] disabled:opacity-50 transition-colors cursor-pointer"
-                  >
-                    <span>{t.confirmCta}</span>
-                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                  </button>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                      {selectedDate &&
+                        IST_SLOTS.map((slot) => {
+                          const isBooked = bookedSlots.has(slot);
+                          const active = selectedTime === slot && !isBooked;
+                          const local12h = formatLocal12hFromIst(selectedDate, slot);
+                          return (
+                            <button
+                              key={slot}
+                              type="button"
+                              disabled={isBooked}
+                              onClick={() => setSelectedTime(slot)}
+                              title={isBooked ? t.slotBooked : local12h}
+                              className={`h-10 rounded-xl border text-[13.5px] font-medium tabular-nums transition-colors ${
+                                isBooked
+                                  ? "border-[#EEF1F6] bg-[#F8F9FB] text-[#9AA4B2] line-through cursor-not-allowed"
+                                  : active
+                                    ? "border-[#2563EB] bg-[#EFF4FF] text-[#1D4ED8] font-semibold cursor-pointer"
+                                    : "border-[#E6E8EE] bg-white text-[#0B1220] hover:border-[#CDD5DF] hover:bg-[#F8F9FB] cursor-pointer"
+                              }`}
+                            >
+                              {local12h}
+                            </button>
+                          );
+                        })}
+                    </div>
+
+                    {selectedDate && selectedTime && (
+                      <div className="rounded-xl bg-[#F8F9FB] border border-[#E6E8EE] px-3.5 py-2.5 text-[12.5px] text-[#4B5565] flex flex-wrap items-center justify-between gap-2">
+                        <span>
+                          {t.colomboTimeLabel}:{" "}
+                          <strong className="font-semibold tabular-nums text-[#0B1220]">
+                            {selectedColomboTime}
+                          </strong>
+                        </span>
+                        <span className="text-[#697586]">{t.videoCallLabel}</span>
+                      </div>
+                    )}
+
+                    <button
+                      type="button"
+                      disabled={!selectedDate || !selectedTime}
+                      onClick={() => {
+                        setErrors({});
+                        setStep("intake");
+                      }}
+                      className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-[#0B1220] px-5 text-[14px] font-medium text-white hover:bg-[#1E293B] disabled:opacity-50 transition-colors cursor-pointer"
+                    >
+                      <span>{t.confirmCta}</span>
+                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  </div>
                 </div>
-              </div>
+              )}
             </motion.div>
           )}
 
-          {/* STEP 2: YOUR DETAILS */}
+          {/* STEP 2: YOUR DETAILS (Custom Friendly Inline Validation) */}
           {step === "intake" && (
             <motion.form
               key="step-intake"
+              noValidate
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
@@ -402,7 +596,7 @@ export function CalBooking({ firmName, email, practiceAreas, selectedTopic, t, u
               onSubmit={handleIntakeSubmit}
             >
               <div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-5 border-b border-[#E6E8EE] text-[13px]">
-                <div className="flex flex-wrap items-center gap-2 text-[#4B5565]">
+                <div className="flex flex-wrap items-center gap-2 text-[#4B5565] tabular-nums">
                   <strong className="text-[#0B1220]">{shortDate}</strong>
                   <span>·</span>
                   <strong className="text-[#2563EB]">{selectedLocalTime}</strong>
@@ -413,7 +607,10 @@ export function CalBooking({ firmName, email, practiceAreas, selectedTopic, t, u
                 </div>
                 <button
                   type="button"
-                  onClick={() => setStep("pick")}
+                  onClick={() => {
+                    setErrors({});
+                    setStep("pick");
+                  }}
                   className="inline-flex items-center gap-1 text-[13px] font-medium text-[#4B5565] hover:text-[#0B1220] cursor-pointer bg-transparent border-0 p-0"
                 >
                   <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
@@ -421,99 +618,141 @@ export function CalBooking({ firmName, email, practiceAreas, selectedTopic, t, u
                 </button>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mb-4">
-                <div className="flex flex-col gap-1">
-                  <label htmlFor="bk-name" className="text-[12.5px] font-medium text-[#4B5565]">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+                <div className="flex flex-col">
+                  <label htmlFor="bk-name" className="text-[12.5px] font-medium text-[#4B5565] mb-1">
                     {t.nameLabel}
                   </label>
                   <input
                     id="bk-name"
                     type="text"
-                    required
+                    aria-invalid={!!errors.name}
+                    aria-describedby={errors.name ? "bk-name-err" : undefined}
                     value={name}
-                    onChange={(e) => setName(e.target.value)}
+                    onChange={(e) => {
+                      setName(e.target.value);
+                      clearError("name");
+                    }}
                     placeholder={t.namePlaceholder}
-                    className="h-10 w-full rounded-lg border border-[#DCE1EA] bg-white px-3 text-[14px] text-[#0B1220] placeholder:text-[#9AA4B2]"
+                    className={inputClass(!!errors.name)}
                   />
+                  <FieldError id="bk-name-err" message={errors.name} />
                 </div>
 
-                <div className="flex flex-col gap-1">
-                  <label htmlFor="bk-email" className="text-[12.5px] font-medium text-[#4B5565]">
+                <div className="flex flex-col">
+                  <label htmlFor="bk-email" className="text-[12.5px] font-medium text-[#4B5565] mb-1">
                     {t.emailLabel}
                   </label>
                   <input
                     id="bk-email"
                     type="email"
-                    required
+                    aria-invalid={!!errors.email}
+                    aria-describedby={errors.email ? "bk-email-err" : undefined}
                     value={clientEmail}
-                    onChange={(e) => setClientEmail(e.target.value)}
+                    onChange={(e) => {
+                      setClientEmail(e.target.value);
+                      clearError("email");
+                    }}
                     placeholder={t.emailPlaceholder}
-                    className="h-10 w-full rounded-lg border border-[#DCE1EA] bg-white px-3 text-[14px] text-[#0B1220] placeholder:text-[#9AA4B2]"
+                    className={inputClass(!!errors.email)}
                   />
+                  <FieldError id="bk-email-err" message={errors.email} />
                 </div>
 
-                <div className="flex flex-col gap-1">
-                  <label htmlFor="bk-country" className="text-[12.5px] font-medium text-[#4B5565]">
+                <div className="flex flex-col">
+                  <label htmlFor="bk-country" className="text-[12.5px] font-medium text-[#4B5565] mb-1">
                     {t.countryLabel}
                   </label>
                   <input
                     id="bk-country"
                     type="text"
-                    required
+                    aria-invalid={!!errors.country}
+                    aria-describedby={errors.country ? "bk-country-err" : undefined}
                     value={country}
-                    onChange={(e) => setCountry(e.target.value)}
+                    onChange={(e) => {
+                      setCountry(e.target.value);
+                      clearError("country");
+                    }}
                     placeholder={t.countryPlaceholder}
-                    className="h-10 w-full rounded-lg border border-[#DCE1EA] bg-white px-3 text-[14px] text-[#0B1220] placeholder:text-[#9AA4B2]"
+                    className={inputClass(!!errors.country)}
                   />
+                  <FieldError id="bk-country-err" message={errors.country} />
                 </div>
 
-                <div className="flex flex-col gap-1">
-                  <label htmlFor="bk-summary" className="text-[12.5px] font-medium text-[#4B5565]">
+                <div className="flex flex-col">
+                  <label htmlFor="bk-summary" className="text-[12.5px] font-medium text-[#4B5565] mb-1">
                     {t.summaryLabel}
                   </label>
                   <input
                     id="bk-summary"
                     type="text"
-                    required
+                    aria-invalid={!!errors.summary}
+                    aria-describedby={errors.summary ? "bk-summary-err" : undefined}
                     value={summary}
-                    onChange={(e) => setSummary(e.target.value)}
+                    onChange={(e) => {
+                      setSummary(e.target.value);
+                      clearError("summary");
+                    }}
                     placeholder={t.summaryPlaceholder}
-                    className="h-10 w-full rounded-lg border border-[#DCE1EA] bg-white px-3 text-[14px] text-[#0B1220] placeholder:text-[#9AA4B2]"
+                    className={inputClass(!!errors.summary)}
                   />
+                  <FieldError id="bk-summary-err" message={errors.summary} />
                 </div>
               </div>
 
-              <label className="flex items-start gap-2.5 rounded-lg border border-[#E6E8EE] bg-[#F8F9FB] p-3.5 mb-5 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={pdpaAccepted}
-                  onChange={(e) => setPdpaAccepted(e.target.checked)}
-                  required
-                  className="mt-0.5 h-4 w-4 shrink-0 accent-[#2563EB] cursor-pointer"
-                />
-                <span className="text-[12.5px] leading-[1.55] text-[#4B5565]">
-                  {t.pdpaConsent}
-                </span>
-              </label>
+              <div className="mb-5">
+                <label
+                  htmlFor="bk-pdpa"
+                  className={`flex items-start gap-2.5 rounded-xl border p-3.5 cursor-pointer transition-all ${
+                    errors.pdpa
+                      ? "border-[#EF4444] bg-[#FEF2F2]/50 ring-2 ring-[#EF4444]/15"
+                      : "border-[#E6E8EE] bg-[#F8F9FB]"
+                  }`}
+                >
+                  <input
+                    id="bk-pdpa"
+                    type="checkbox"
+                    checked={pdpaAccepted}
+                    aria-invalid={!!errors.pdpa}
+                    aria-describedby={errors.pdpa ? "bk-pdpa-err" : undefined}
+                    onChange={(e) => {
+                      setPdpaAccepted(e.target.checked);
+                      clearError("pdpa");
+                    }}
+                    className="mt-0.5 h-4 w-4 shrink-0 accent-[#2563EB] cursor-pointer"
+                  />
+                  <span className="text-[12.5px] leading-[1.55] text-[#4B5565]">
+                    {t.pdpaConsent}
+                  </span>
+                </label>
+                <FieldError id="bk-pdpa-err" message={errors.pdpa} />
+              </div>
 
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <p className="text-[12.5px] text-[#697586] m-0">{t.note}</p>
                 <button
                   type="submit"
-                  disabled={!pdpaAccepted}
-                  className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-[#0B1220] px-5 text-[14px] font-medium text-white hover:bg-[#1E293B] disabled:opacity-50 transition-colors cursor-pointer shrink-0"
+                  disabled={submitting}
+                  className="inline-flex h-10 min-w-[132px] items-center justify-center gap-2 rounded-xl bg-[#0B1220] px-5 text-[14px] font-medium text-white hover:bg-[#1E293B] disabled:opacity-60 transition-colors cursor-pointer shrink-0"
                 >
-                  <span>{t.confirmCta}</span>
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  {submitting ? (
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <>
+                      <span>{t.confirmCta}</span>
+                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    </>
+                  )}
                 </button>
               </div>
             </motion.form>
           )}
 
-          {/* STEP 3: PAYMENT */}
+          {/* STEP 3: PAYMENT (Custom Friendly Inline Validation) */}
           {step === "payment" && (
             <motion.form
               key="step-payment"
+              noValidate
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
@@ -522,21 +761,24 @@ export function CalBooking({ firmName, email, practiceAreas, selectedTopic, t, u
               onSubmit={handlePaymentSubmit}
             >
               <div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-5 border-b border-[#E6E8EE] text-[13px]">
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <span className="font-mono font-semibold text-[#2563EB] bg-[#EFF4FF] px-2.5 py-0.5 rounded-md">
+                <div className="flex flex-wrap items-center gap-2.5 tabular-nums">
+                  <span className="font-semibold text-[#2563EB] bg-[#EFF4FF] px-2.5 py-0.5 rounded-lg">
                     {bookingRef}
                   </span>
                   <span className="font-medium text-[#0B1220]">
                     {site.bankFallback.feeUsd} ({site.bankFallback.feeLkr})
                   </span>
-                  <span className="inline-flex items-center gap-1 font-mono text-[12px] text-[#697586]">
+                  <span className="inline-flex items-center gap-1 text-[12.5px] text-[#697586]">
                     <Clock className="h-3.5 w-3.5" aria-hidden="true" />
                     {t.holdTimerLabel} {formatHoldTimer(holdSeconds)}
                   </span>
                 </div>
                 <button
                   type="button"
-                  onClick={() => setStep("intake")}
+                  onClick={() => {
+                    setErrors({});
+                    setStep("intake");
+                  }}
                   className="inline-flex items-center gap-1 text-[13px] font-medium text-[#4B5565] hover:text-[#0B1220] cursor-pointer bg-transparent border-0 p-0"
                 >
                   <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
@@ -544,13 +786,13 @@ export function CalBooking({ firmName, email, practiceAreas, selectedTopic, t, u
                 </button>
               </div>
 
-              <div className="inline-flex w-full sm:w-auto gap-1 rounded-lg border border-[#E6E8EE] bg-[#F8F9FB] p-1 mb-4" role="tablist">
+              <div className="inline-flex w-full sm:w-auto gap-1 rounded-xl border border-[#E6E8EE] bg-[#F8F9FB] p-1 mb-4" role="tablist">
                 <button
                   type="button"
                   role="tab"
                   aria-selected={payTab === "qr"}
                   onClick={() => setPayTab("qr")}
-                  className={`flex-1 sm:flex-none inline-flex h-8 items-center justify-center gap-1.5 rounded-md px-3 text-[13px] font-medium transition-colors cursor-pointer ${
+                  className={`flex-1 sm:flex-none inline-flex h-8 items-center justify-center gap-1.5 rounded-lg px-3 text-[13px] font-medium transition-colors cursor-pointer ${
                     payTab === "qr"
                       ? "bg-white text-[#0B1220] shadow-[0_1px_2px_rgba(11,18,32,0.08)]"
                       : "text-[#697586] hover:text-[#0B1220]"
@@ -565,7 +807,7 @@ export function CalBooking({ firmName, email, practiceAreas, selectedTopic, t, u
                   role="tab"
                   aria-selected={payTab === "bank"}
                   onClick={() => setPayTab("bank")}
-                  className={`flex-1 sm:flex-none inline-flex h-8 items-center justify-center gap-1.5 rounded-md px-3 text-[13px] font-medium transition-colors cursor-pointer ${
+                  className={`flex-1 sm:flex-none inline-flex h-8 items-center justify-center gap-1.5 rounded-lg px-3 text-[13px] font-medium transition-colors cursor-pointer ${
                     payTab === "bank"
                       ? "bg-white text-[#0B1220] shadow-[0_1px_2px_rgba(11,18,32,0.08)]"
                       : "text-[#697586] hover:text-[#0B1220]"
@@ -641,18 +883,20 @@ export function CalBooking({ firmName, email, practiceAreas, selectedTopic, t, u
                       { label: "Bank", val: site.bankFallback.bankName, copyKey: null },
                       { label: "Account Name", val: site.bankFallback.accountName, copyKey: null },
                       { label: "Account No.", val: site.bankFallback.lkrAccount, copyKey: "acc" },
-                      { label: "SWIFT / BIC", val: site.bankFallback.swiftCode, copyKey: "swift" },
+                      { label: "SWIFT (BIC)", val: site.bankFallback.swiftCode, copyKey: "swift" },
                       { label: "Reference", val: bookingRef, copyKey: "ref" },
                     ].map((row) => (
                       <div key={row.label} className="flex flex-wrap items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0">
                         <span className="text-[#697586]">{row.label}</span>
                         <div className="flex items-center gap-2">
-                          <strong className="font-mono text-[13px] text-[#0B1220]">{row.val}</strong>
+                          <strong className="font-semibold tabular-nums text-[13.5px] text-[#0B1220]">
+                            {row.val}
+                          </strong>
                           {row.copyKey && (
                             <button
                               type="button"
                               onClick={() => copyText(row.copyKey!, row.val)}
-                              className="inline-flex h-7 items-center gap-1 rounded-md border border-[#DCE1EA] bg-white px-2 text-[11.5px] font-medium text-[#364152] hover:border-[#2563EB] hover:text-[#2563EB] cursor-pointer"
+                              className="inline-flex h-7 items-center gap-1 rounded-lg border border-[#DCE1EA] bg-white px-2.5 text-[11.5px] font-medium text-[#364152] hover:border-[#2563EB] hover:text-[#2563EB] cursor-pointer"
                             >
                               {copiedField === row.copyKey ? (
                                 <>
@@ -674,27 +918,39 @@ export function CalBooking({ firmName, email, practiceAreas, selectedTopic, t, u
                 )}
               </div>
 
-              <div className="flex flex-col sm:flex-row sm:items-end gap-3">
-                <div className="flex-1 flex flex-col gap-1">
-                  <label htmlFor="bk-slip" className="text-[12.5px] font-medium text-[#4B5565]">
+              <div className="flex flex-col sm:flex-row sm:items-start gap-3">
+                <div className="flex-1 flex flex-col">
+                  <label htmlFor="bk-slip" className="text-[12.5px] font-medium text-[#4B5565] mb-1">
                     {t.slipLabel}
                   </label>
                   <input
                     id="bk-slip"
                     type="text"
-                    required
+                    aria-invalid={!!errors.slip}
+                    aria-describedby={errors.slip ? "bk-slip-err" : undefined}
                     value={slipRef}
-                    onChange={(e) => setSlipRef(e.target.value)}
+                    onChange={(e) => {
+                      setSlipRef(e.target.value);
+                      clearError("slip");
+                    }}
                     placeholder={t.slipPlaceholder}
-                    className="h-10 w-full rounded-lg border border-[#DCE1EA] bg-white px-3 text-[14px] text-[#0B1220] placeholder:text-[#9AA4B2]"
+                    className={inputClass(!!errors.slip)}
                   />
+                  <FieldError id="bk-slip-err" message={errors.slip} />
                 </div>
                 <button
                   type="submit"
-                  className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-[#0B1220] px-5 text-[14px] font-medium text-white hover:bg-[#1E293B] transition-colors cursor-pointer shrink-0"
+                  disabled={submitting}
+                  className="sm:mt-[22px] inline-flex h-10 min-w-[210px] items-center justify-center gap-2 rounded-xl bg-[#0B1220] px-5 text-[14px] font-medium text-white hover:bg-[#1E293B] disabled:opacity-60 transition-colors cursor-pointer shrink-0"
                 >
-                  <span>{t.submitPaymentCta}</span>
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  {submitting ? (
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <>
+                      <span>{t.submitPaymentCta}</span>
+                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    </>
+                  )}
                 </button>
               </div>
             </motion.form>
@@ -712,7 +968,7 @@ export function CalBooking({ firmName, email, practiceAreas, selectedTopic, t, u
               <div className="mx-auto mb-3 inline-flex h-12 w-12 items-center justify-center rounded-full bg-[#EFF4FF] text-[#2563EB]">
                 <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
               </div>
-              <div className="font-mono text-[12px] font-semibold text-[#2563EB] mb-1.5">
+              <div className="text-[12.5px] font-semibold tabular-nums text-[#2563EB] mb-1.5">
                 {bookingRef}
               </div>
               <h3 className="font-heading text-[1.25rem] font-semibold text-[#0B1220] mb-2">
@@ -720,17 +976,17 @@ export function CalBooking({ firmName, email, practiceAreas, selectedTopic, t, u
               </h3>
               <p className="text-[14px] leading-[1.6] text-[#4B5565] mb-5">{t.confirmedDesc}</p>
 
-              <div className="flex flex-wrap items-center justify-center gap-1.5 mb-5 text-[12.5px] font-medium text-[#364152]">
-                <span className="rounded-md bg-[#F8F9FB] border border-[#E6E8EE] px-2.5 py-1">
+              <div className="flex flex-wrap items-center justify-center gap-1.5 mb-5 text-[12.5px] font-medium tabular-nums text-[#364152]">
+                <span className="rounded-lg bg-[#F8F9FB] border border-[#E6E8EE] px-2.5 py-1">
                   {shortDate}
                 </span>
-                <span className="rounded-md bg-[#EFF4FF] text-[#1D4ED8] px-2.5 py-1">
+                <span className="rounded-lg bg-[#EFF4FF] text-[#1D4ED8] px-2.5 py-1">
                   {selectedLocalTime}
                 </span>
-                <span className="rounded-md bg-[#F8F9FB] border border-[#E6E8EE] px-2.5 py-1">
+                <span className="rounded-lg bg-[#F8F9FB] border border-[#E6E8EE] px-2.5 py-1">
                   {topic}
                 </span>
-                <span className="rounded-md bg-[#F8F9FB] border border-[#E6E8EE] px-2.5 py-1 font-mono">
+                <span className="rounded-lg bg-[#F8F9FB] border border-[#E6E8EE] px-2.5 py-1">
                   Ref: {slipRef}
                 </span>
               </div>
@@ -740,11 +996,12 @@ export function CalBooking({ firmName, email, practiceAreas, selectedTopic, t, u
               <button
                 type="button"
                 onClick={() => {
+                  setErrors({});
                   setStep("pick");
                   setSlipRef("");
                   setPdpaAccepted(false);
                 }}
-                className="inline-flex h-9 items-center justify-center rounded-lg border border-[#DCE1EA] bg-white px-4 text-[13.5px] font-medium text-[#0B1220] hover:bg-[#F8F9FB] cursor-pointer"
+                className="inline-flex h-9 items-center justify-center rounded-xl border border-[#DCE1EA] bg-white px-4 text-[13.5px] font-medium text-[#0B1220] hover:bg-[#F8F9FB] cursor-pointer"
               >
                 {t.bookAnother}
               </button>
@@ -753,7 +1010,6 @@ export function CalBooking({ firmName, email, practiceAreas, selectedTopic, t, u
         </AnimatePresence>
       </div>
 
-      {/* Subtle Single-Line Human Alternative (Zero Extra Box Clutter) */}
       <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13.5px] text-[#4B5565]">
         <span>{ui.preferPersonTitle}</span>
         <a

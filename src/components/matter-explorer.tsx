@@ -38,15 +38,14 @@ export function MatterExplorer({
   return (
     <section id="services" className="py-16 sm:py-20 bg-[#F8F9FB] border-t border-[#E6E8EE]">
       <div className="mx-auto max-w-[1140px] px-4 sm:px-6">
-        {/* Clean Minimal Header */}
         <motion.div
-          initial={{ opacity: 0, y: 10 }}
+          initial={{ opacity: 0, y: 8 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.1 }}
-          transition={{ duration: 0.35 }}
+          viewport={{ once: true, amount: 0.05 }}
+          transition={{ duration: 0.3 }}
           className="max-w-xl mb-10"
         >
-          <p className="font-mono text-[12px] font-medium uppercase tracking-wider text-[#2563EB] mb-2.5">
+          <p className="text-[12px] font-semibold uppercase tracking-wider text-[#2563EB] tabular-nums mb-2.5">
             {services.eyebrow}
           </p>
           <h2 className="font-heading text-[1.75rem] sm:text-[2.2rem] font-semibold leading-[1.15] tracking-[-0.028em] text-[#0B1220] mb-2.5">
@@ -57,7 +56,6 @@ export function MatterExplorer({
           </p>
         </motion.div>
 
-        {/* Sleek Uncluttered Split: Clean List (Left) + Single Editorial Preview Canvas (Right) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
           {/* Interactive Hairline List */}
           <div
@@ -110,7 +108,7 @@ export function MatterExplorer({
                     </div>
                   </div>
 
-                  <span className="font-mono text-[11px] text-[#9AA4B2] shrink-0">
+                  <span className="text-[12px] font-medium tabular-nums text-[#9AA4B2] shrink-0">
                     0{idx + 1}
                   </span>
                 </button>
@@ -134,8 +132,8 @@ export function MatterExplorer({
                       <ActiveIcon className="h-5 w-5" aria-hidden="true" />
                     </span>
                     <div>
-                      <div className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#2563EB]">
-                        0{safeIdx + 1} / 0{services.items.length}
+                      <div className="text-[11.5px] font-semibold uppercase tracking-wider tabular-nums text-[#2563EB]">
+                        0{safeIdx + 1} of 0{services.items.length}
                       </div>
                       <h3 className="font-heading text-[1.35rem] font-semibold text-[#0B1220] leading-tight">
                         {activeTitle}
@@ -147,7 +145,7 @@ export function MatterExplorer({
                     {activeDesc}
                   </p>
 
-                  <div className="text-[12px] font-mono font-medium uppercase tracking-wider text-[#697586] mb-3.5">
+                  <div className="text-[12px] font-semibold uppercase tracking-wider text-[#697586] mb-3.5">
                     {ui.examplesHeading}
                   </div>
                   <ul className="flex flex-col gap-2.5 m-0 p-0 list-none mb-7">

@@ -3,7 +3,13 @@
 import { motion } from "motion/react";
 import { Clock } from "lucide-react";
 import { useEffect, useState } from "react";
-import { cityPoints, MAP_HEIGHT, MAP_WIDTH, regionPaths } from "@/data/world-map";
+import {
+  cityPoints,
+  MAP_HEIGHT,
+  MAP_WIDTH,
+  regionPaths,
+  worldCountryPaths,
+} from "@/data/world-map";
 import type { Dictionary } from "@/i18n/dictionaries/en";
 
 export type RegionKey = "australia" | "eastasia" | "europe" | "gulf";
@@ -24,18 +30,24 @@ type PinSpec = {
 };
 
 const MAP_PINS: PinSpec[] = [
-  { id: "london", label: "London", coords: cityPoints.london, labelOffset: [-48, -24], region: "europe" },
+  // Europe (staggered around UK, Germany, France, Italy, Romania)
+  { id: "london", label: "London", coords: cityPoints.london, labelOffset: [-52, -26], region: "europe" },
   { id: "berlin", label: "Berlin", coords: cityPoints.berlin, labelOffset: [22, -32], region: "europe" },
-  { id: "paris", label: "Paris", coords: cityPoints.paris, labelOffset: [-52, 16], region: "europe" },
-  { id: "rome", label: "Rome", coords: cityPoints.rome, labelOffset: [-12, 34], region: "europe" },
-  { id: "bucharest", label: "Bucharest", coords: cityPoints.bucharest, labelOffset: [52, -10], region: "europe" },
-  { id: "riyadh", label: "Riyadh", coords: cityPoints.riyadh, labelOffset: [-48, 22], region: "gulf" },
-  { id: "doha", label: "Doha", coords: cityPoints.doha, labelOffset: [8, -28], region: "gulf" },
-  { id: "dubai", label: "Dubai", coords: cityPoints.dubai, labelOffset: [46, 18], region: "gulf" },
-  { id: "beijing", label: "Beijing", coords: cityPoints.beijing, labelOffset: [-34, -22], region: "eastasia" },
-  { id: "seoul", label: "Seoul", coords: cityPoints.seoul, labelOffset: [8, 26], region: "eastasia" },
-  { id: "tokyo", label: "Tokyo", coords: cityPoints.tokyo, labelOffset: [44, -18], region: "eastasia" },
-  { id: "sydney", label: "Sydney", coords: cityPoints.sydney, labelOffset: [-14, -22], region: "australia" },
+  { id: "paris", label: "Paris", coords: cityPoints.paris, labelOffset: [-54, 18], region: "europe" },
+  { id: "rome", label: "Rome", coords: cityPoints.rome, labelOffset: [-10, 34], region: "europe" },
+  { id: "bucharest", label: "Bucharest", coords: cityPoints.bucharest, labelOffset: [54, -8], region: "europe" },
+  // The Gulf (fanned cleanly around Saudi Arabia, UAE, Qatar, Bahrain, Kuwait)
+  { id: "kuwait", label: "Kuwait", coords: cityPoints.kuwait, labelOffset: [-48, -24], region: "gulf" },
+  { id: "riyadh", label: "Riyadh", coords: cityPoints.riyadh, labelOffset: [-48, 26], region: "gulf" },
+  { id: "doha", label: "Doha", coords: cityPoints.doha, labelOffset: [16, -28], region: "gulf" },
+  { id: "dubai", label: "Dubai", coords: cityPoints.dubai, labelOffset: [50, 14], region: "gulf" },
+  // East Asia (China, South Korea, Japan)
+  { id: "beijing", label: "Beijing", coords: cityPoints.beijing, labelOffset: [-34, -24], region: "eastasia" },
+  { id: "seoul", label: "Seoul", coords: cityPoints.seoul, labelOffset: [4, 28], region: "eastasia" },
+  { id: "tokyo", label: "Tokyo", coords: cityPoints.tokyo, labelOffset: [46, -16], region: "eastasia" },
+  // Australia
+  { id: "sydney", label: "Sydney", coords: cityPoints.sydney, labelOffset: [-16, -24], region: "australia" },
+  // Colombo HQ
   { id: "colombo", label: "Colombo", coords: cityPoints.colombo, labelOffset: [0, 26], region: "hq", isHq: true },
 ];
 
@@ -67,13 +79,13 @@ function formatZoneClock(tz: string): string {
       hour12: true,
     }).format(new Date());
   } catch {
-    return "—";
+    return "";
   }
 }
 
 export function ReachMap({ reach, ui }: Props) {
   const [selected, setSelected] = useState<SelectionKey>("all");
-  const [clocks, setClocks] = useState<Record<string, string>>({});
+  const [clocks, setClocks] = useState<Record<string, string> | null>(null);
 
   useEffect(() => {
     const refresh = () => {
@@ -107,7 +119,7 @@ export function ReachMap({ reach, ui }: Props) {
     selected !== "all" && selected !== "hq"
       ? {
           city: REGION_TIMEZONES[selected].city,
-          time: clocks[selected] || "—",
+          time: clocks ? clocks[selected] : null,
         }
       : null;
 
@@ -117,16 +129,15 @@ export function ReachMap({ reach, ui }: Props) {
   return (
     <section id="reach" className="py-16 sm:py-20 bg-white border-t border-[#E6E8EE]">
       <div className="mx-auto max-w-[1140px] px-4 sm:px-6">
-        {/* Clean Header + Inline Segmented Tabs */}
         <motion.div
-          initial={{ opacity: 0, y: 10 }}
+          initial={{ opacity: 0, y: 8 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.1 }}
-          transition={{ duration: 0.35 }}
+          viewport={{ once: true, amount: 0.05 }}
+          transition={{ duration: 0.3 }}
           className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-8"
         >
           <div className="max-w-md">
-            <p className="font-mono text-[12px] font-medium uppercase tracking-wider text-[#2563EB] mb-2.5">
+            <p className="text-[12px] font-semibold uppercase tracking-wider text-[#2563EB] tabular-nums mb-2.5">
               {reach.eyebrow}
             </p>
             <h2 className="font-heading text-[1.75rem] sm:text-[2.2rem] font-semibold leading-[1.15] tracking-[-0.028em] text-[#0B1220] mb-2.5">
@@ -137,7 +148,6 @@ export function ReachMap({ reach, ui }: Props) {
             </p>
           </div>
 
-          {/* Sleek Segmented Control */}
           <div
             className="inline-flex flex-wrap lg:flex-nowrap shrink-0 gap-1 rounded-xl border border-[#E6E8EE] bg-[#F8F9FB] p-1"
             role="tablist"
@@ -170,37 +180,36 @@ export function ReachMap({ reach, ui }: Props) {
           </div>
         </motion.div>
 
-        {/* Single Unified Map Frame + Integrated Bottom Telemetry Strip */}
         <div className="rounded-2xl border border-[#E6E8EE] bg-[#F8F9FB] overflow-hidden">
-          <div className="p-4 sm:p-6">
+          <div className="p-3 sm:p-6">
             <svg
               viewBox={`0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`}
               role="img"
               aria-label={reach.mapLabel}
-              className="w-full h-auto block max-h-[420px]"
+              className="w-full h-auto block max-h-[450px]"
             >
-              <image
-                href="/world-map-flat.png"
-                x="0"
-                y="0"
-                width={MAP_WIDTH}
-                height={MAP_HEIGHT}
-                preserveAspectRatio="xMidYMid meet"
-                style={{ mixBlendMode: "multiply", opacity: 0.14 }}
-              />
+              {/* Crisp Vector World Landmass (Exact Same Natural Earth Projection) */}
+              <g fill="#E3E8F0" stroke="#F8F9FB" strokeWidth={0.65} strokeLinejoin="round">
+                {worldCountryPaths.map((d, i) => (
+                  <path key={i} d={d} />
+                ))}
+              </g>
 
+              {/* Highlighted Served Countries (Exact Sub-Pixel Alignment) */}
               {REGION_ORDER.map((key) => {
-                const isHighlighted = selected === "all" || selected === key;
+                const isSelected = selected === key;
+                const isAll = selected === "all";
                 return (
                   <path
                     key={`region-${key}`}
                     d={regionPaths[key]}
-                    fill="#2563EB"
-                    fillOpacity={selected === key ? 0.28 : isHighlighted ? 0.12 : 0.04}
-                    stroke="#2563EB"
-                    strokeOpacity={selected === key ? 0.5 : 0.12}
-                    strokeWidth={selected === key ? 1.1 : 0.6}
-                    style={{ transition: "fill-opacity 0.25s ease", cursor: "pointer" }}
+                    fill={isSelected ? "#2563EB" : isAll ? "#3B82F6" : "#93C5FD"}
+                    fillOpacity={isSelected ? 0.82 : isAll ? 0.45 : 0.18}
+                    stroke={isSelected ? "#1D4ED8" : "#2563EB"}
+                    strokeOpacity={isSelected ? 0.95 : isAll ? 0.55 : 0.2}
+                    strokeWidth={isSelected ? 1 : 0.65}
+                    strokeLinejoin="round"
+                    style={{ transition: "fill-opacity 0.25s ease, fill 0.25s ease", cursor: "pointer" }}
                     onClick={() => setSelected(key)}
                   >
                     <title>{reach.regions[key].name}</title>
@@ -208,8 +217,19 @@ export function ReachMap({ reach, ui }: Props) {
                 );
               })}
 
-              <path d={regionPaths.srilanka} fill="#0B1220" />
+              {/* Sri Lanka Highlight */}
+              <path
+                d={regionPaths.srilanka}
+                fill="#0B1220"
+                stroke="#FFFFFF"
+                strokeWidth={0.8}
+                style={{ cursor: "pointer" }}
+                onClick={() => setSelected("hq")}
+              >
+                <title>{reach.homeTitle}</title>
+              </path>
 
+              {/* Animated Geodesic Arcs from Colombo HQ */}
               {MAP_PINS.filter((p) => !p.isHq).map((pin) => {
                 const showArc =
                   selected === pin.region ||
@@ -221,13 +241,14 @@ export function ReachMap({ reach, ui }: Props) {
                     d={buildArcPath(colomboCoords, pin.coords)}
                     fill="none"
                     stroke="#2563EB"
-                    strokeWidth={selected === pin.region ? 1.9 : 1.4}
-                    strokeOpacity={0.75}
+                    strokeWidth={selected === pin.region ? 1.8 : 1.4}
+                    strokeOpacity={0.8}
                     className="map-arc-animated"
                   />
                 );
               })}
 
+              {/* City Pins & Clean Staggered Callouts */}
               {MAP_PINS.map((pin) => {
                 const [px, py] = pin.coords;
                 const isActive =
@@ -255,17 +276,17 @@ export function ReachMap({ reach, ui }: Props) {
                         cy={py}
                         r={12}
                         fill="#2563EB"
-                        fillOpacity={0.22}
+                        fillOpacity={0.28}
                         className="beacon-ring"
                       />
                     )}
                     <circle
                       cx={px}
                       cy={py}
-                      r={pin.isHq ? 5.5 : isActive ? 4.2 : 3}
-                      fill={pin.isHq ? "#0B1220" : "#2563EB"}
+                      r={pin.isHq ? 5 : isActive ? 4 : 2.8}
+                      fill={pin.isHq ? "#0B1220" : "#1D4ED8"}
                       stroke="#FFFFFF"
-                      strokeWidth={1.8}
+                      strokeWidth={1.6}
                     />
                     {showLabel && (
                       <>
@@ -310,18 +331,29 @@ export function ReachMap({ reach, ui }: Props) {
             </svg>
           </div>
 
-          {/* Integrated Clean Bottom Info Strip (Clocks + Served Countries) */}
           <div className="border-t border-[#E6E8EE] bg-white px-5 py-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[13.5px]">
-              <span className="inline-flex items-center gap-1.5 text-[#4B5565]">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[13.5px] shrink-0">
+              <span className="inline-flex items-center gap-1.5 text-[#4B5565] whitespace-nowrap">
                 <Clock className="h-3.5 w-3.5 text-[#2563EB]" aria-hidden="true" />
                 {ui.colomboTimeNow}:{" "}
-                <strong className="font-mono text-[#0B1220]">{clocks.colombo || "—"}</strong>
+                {clocks === null ? (
+                  <span className="inline-block h-4 w-16 rounded bg-[#EEF1F6] animate-pulse" />
+                ) : (
+                  <strong className="font-semibold tabular-nums text-[#0B1220]">
+                    {clocks.colombo}
+                  </strong>
+                )}
               </span>
               {activeRegionClock && (
                 <span className="inline-flex items-center gap-1.5 text-[#4B5565]">
                   {activeRegionClock.city}:{" "}
-                  <strong className="font-mono text-[#2563EB]">{activeRegionClock.time}</strong>
+                  {activeRegionClock.time === null ? (
+                    <span className="inline-block h-4 w-16 rounded bg-[#EFF4FF] animate-pulse" />
+                  ) : (
+                    <strong className="font-semibold tabular-nums text-[#2563EB]">
+                      {activeRegionClock.time}
+                    </strong>
+                  )}
                 </span>
               )}
             </div>

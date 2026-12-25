@@ -37,7 +37,7 @@ export function HomeExperience({ t }: Props) {
       {/* 1. Sleek Uncluttered Split Hero */}
       <HeroSection hero={t.hero} ui={t.ui} />
 
-      {/* 2. 01 · Practice Areas — Minimal Interactive List + Detail Canvas */}
+      {/* 2. 01 · Practice Areas */}
       <MatterExplorer
         services={t.services}
         ui={t.ui}
@@ -50,10 +50,10 @@ export function HomeExperience({ t }: Props) {
         onBookTopic={handleBookTopic}
       />
 
-      {/* 3. 02 · Global Reach — Animated Geodesic Map + Live Time-Zone Strip */}
+      {/* 3. 02 · Global Reach */}
       <ReachMap reach={t.reach} ui={t.ui} />
 
-      {/* 4. 03 · The Firm — Clean Dark Obsidian Band */}
+      {/* 4. 03 · The Firm */}
       <section id="about" className="py-16 sm:py-20 bg-[#0B1220] text-white">
         <div className="mx-auto max-w-[1140px] px-4 sm:px-6">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
@@ -64,7 +64,7 @@ export function HomeExperience({ t }: Props) {
               transition={{ duration: 0.35 }}
               className="lg:col-span-7"
             >
-              <p className="font-mono text-[12px] font-medium uppercase tracking-wider text-[#60A5FA] mb-3">
+              <p className="text-[12px] font-semibold uppercase tracking-wider tabular-nums text-[#60A5FA] mb-3">
                 {t.colombo.eyebrow}
               </p>
 
@@ -109,7 +109,7 @@ export function HomeExperience({ t }: Props) {
         </div>
       </section>
 
-      {/* 5. 04 · How It Works — Minimalist 4-Step Typographic Timeline */}
+      {/* 5. 04 · How It Works */}
       <section id="process" className="py-16 sm:py-20 bg-white">
         <div className="mx-auto max-w-[1140px] px-4 sm:px-6">
           <motion.div
@@ -119,7 +119,7 @@ export function HomeExperience({ t }: Props) {
             transition={{ duration: 0.35 }}
             className="max-w-xl"
           >
-            <p className="font-mono text-[12px] font-medium uppercase tracking-wider text-[#2563EB] mb-2.5">
+            <p className="text-[12px] font-semibold uppercase tracking-wider tabular-nums text-[#2563EB] mb-2.5">
               {t.process.eyebrow}
             </p>
             <h2 className="font-heading text-[1.75rem] sm:text-[2.2rem] font-semibold leading-[1.15] tracking-[-0.028em] text-[#0B1220] mb-2.5">
@@ -136,7 +136,7 @@ export function HomeExperience({ t }: Props) {
         </div>
       </section>
 
-      {/* 6. 05 · Consultations — Sleek Light Booking Studio */}
+      {/* 6. 05 · Consultations */}
       <section id="booking" className="py-16 sm:py-20 bg-[#F8F9FB] border-t border-[#E6E8EE]">
         <div className="mx-auto max-w-[1140px] px-4 sm:px-6">
           <motion.div
@@ -146,7 +146,7 @@ export function HomeExperience({ t }: Props) {
             transition={{ duration: 0.35 }}
             className="max-w-xl"
           >
-            <p className="font-mono text-[12px] font-medium uppercase tracking-wider text-[#2563EB] mb-2.5">
+            <p className="text-[12px] font-semibold uppercase tracking-wider tabular-nums text-[#2563EB] mb-2.5">
               {t.booking.eyebrow}
             </p>
             <h2 className="font-heading text-[1.75rem] sm:text-[2.2rem] font-semibold leading-[1.15] tracking-[-0.028em] text-[#0B1220] mb-2.5">

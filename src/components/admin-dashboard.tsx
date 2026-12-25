@@ -57,6 +57,7 @@ const INITIAL_AUDIT = [
 export function AdminDashboard({ lang }: { lang: string }) {
   const [unlocked, setUnlocked] = useState(false);
   const [totp, setTotp] = useState("");
+  const [totpError, setTotpError] = useState("");
   const [bookings, setBookings] = useState<MockBooking[]>(INITIAL_BOOKINGS);
   const [qrStatus, setQrStatus] = useState<"ACTIVE" | "LOCKED">("ACTIVE");
   const [qrHash, setQrHash] = useState(site.qrSha256);
@@ -71,7 +72,12 @@ export function AdminDashboard({ lang }: { lang: string }) {
 
   const handleAuth = (e: FormEvent) => {
     e.preventDefault();
-    if (totp.trim().length >= 4) setUnlocked(true);
+    if (totp.trim().length < 4) {
+      setTotpError("Please enter at least 4 digits (e.g. 123456) or use Instant Demo Unlock.");
+      return;
+    }
+    setTotpError("");
+    setUnlocked(true);
   };
 
   const updateBooking = (id: string, status: BookingStatus) => {
@@ -118,20 +124,28 @@ export function AdminDashboard({ lang }: { lang: string }) {
     return (
       <div className="adm-gate">
         <div className="adm-gate-card">
-          <span className="adm-kicker">2FA / TOTP PROTECTED (DEMO)</span>
+          <span className="adm-kicker">2FA &amp; TOTP PROTECTED (DEMO)</span>
           <h1>{site.name} Admin Chambers</h1>
           <p>Enter any 6-digit TOTP code (e.g. <code>123456</code>) or use instant demo unlock.</p>
-          <form onSubmit={handleAuth} className="adm-auth-form">
+          <form noValidate onSubmit={handleAuth} className="adm-auth-form">
             <input
               type="text"
               placeholder="123456"
               value={totp}
-              onChange={(e) => setTotp(e.target.value)}
+              onChange={(e) => {
+                setTotp(e.target.value);
+                if (totpError) setTotpError("");
+              }}
             />
             <button type="submit" className="btn-accent">
               Verify 2FA
             </button>
           </form>
+          {totpError && (
+            <p role="alert" style={{ color: "#DC2626", fontSize: "0.82rem", marginTop: "0.5rem", marginBottom: 0 }}>
+              {totpError}
+            </p>
+          )}
           <div style={{ display: "flex", gap: "0.75rem", marginTop: "0.85rem" }}>
             <button type="button" className="btn-white" onClick={() => setUnlocked(true)}>
               Instant Demo Unlock

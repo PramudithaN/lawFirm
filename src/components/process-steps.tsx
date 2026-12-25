@@ -19,7 +19,7 @@ export function ProcessSteps({ steps }: { steps: Step[] }) {
           transition={{ duration: 0.3, delay: idx * 0.05 }}
           className="relative pt-5 border-t border-[#E6E8EE]"
         >
-          <span className="inline-block font-mono text-[12px] font-semibold text-[#2563EB] mb-2.5">
+          <span className="inline-block text-[12px] font-semibold tabular-nums text-[#2563EB] mb-2.5">
             0{idx + 1}
           </span>
           <h3 className="font-heading text-[16px] font-semibold text-[#0B1220] leading-snug mb-1.5">

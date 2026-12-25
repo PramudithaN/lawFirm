@@ -70,7 +70,7 @@ export function PrivacyNotice({ label }: { label: string }) {
                   consultation scheduler (name, country, email, and non-confidential topic summary)
                   are processed solely under your explicit opt-in consent to schedule a consultation
                   in accordance with the Sri Lanka Personal Data Protection Act, No. 9 of 2022 and
-                  applicable EU/UK GDPR standards.
+                  applicable EU and UK GDPR standards.
                 </p>
                 <p>
                   <strong>Data Minimization &amp; Retention:</strong> No sensitive case documents
