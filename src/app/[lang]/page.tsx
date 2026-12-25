@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { HomeExperience } from "@/components/home-experience";
-import { PrivacyNotice } from "@/components/privacy-notice";
-import { ScrollToTop } from "@/components/scroll-to-top";
-import { SiteHeader } from "@/components/site-header";
+import { HomeExperience } from "@/features/site/components/home-experience";
+import { PrivacyNotice } from "@/features/site/components/privacy-notice";
+import { ScrollToTop } from "@/features/site/components/scroll-to-top";
+import { SiteHeader } from "@/features/site/components/site-header";
 import { site } from "@/data/site";
 import { hasLocale, localeLabels, locales } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";

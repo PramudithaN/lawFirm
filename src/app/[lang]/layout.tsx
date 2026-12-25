@@ -1,46 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
-import {
-  Inter,
-  Noto_Sans_Sinhala,
-  Noto_Sans_Tamil,
-  Plus_Jakarta_Sans,
-} from "next/font/google";
-import { MotionProvider } from "@/components/motion-provider";
+import { MotionProvider } from "@/features/site/components/motion-provider";
 import { hasLocale, locales } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { site } from "@/data/site";
-import "../globals.css";
-
-const display = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  weight: ["500", "600", "700"],
-  variable: "--font-display",
-  display: "swap",
-});
-
-const sans = Inter({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  variable: "--font-sans",
-  display: "swap",
-});
-
-const sinhala = Noto_Sans_Sinhala({
-  subsets: ["sinhala"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-noto-sinhala",
-  display: "swap",
-  preload: false,
-});
-
-const tamil = Noto_Sans_Tamil({
-  subsets: ["tamil"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-noto-tamil",
-  display: "swap",
-  preload: false,
-});
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 
 export async function generateStaticParams() {
   return locales.map((lang) => ({ lang }));
@@ -55,15 +19,15 @@ export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Prom
     title: `${site.name} | ${t.meta.title}`,
     description: t.meta.description,
     alternates: {
-      canonical: `/${lang}`,
-      languages: Object.fromEntries(locales.map((l) => [l, `/${l}`])),
+      canonical: `${basePath}/${lang}/`,
+      languages: Object.fromEntries(locales.map((l) => [l, `${basePath}/${l}/`])),
     },
     openGraph: {
       title: `${site.name} | ${t.meta.title}`,
       description: t.meta.description,
       locale: lang,
       type: "website",
-      images: ["/colombo-skyline.jpg"],
+      images: [`${basePath}/colombo-skyline.jpg`],
     },
   };
 }
@@ -77,14 +41,8 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
   if (!hasLocale(lang)) notFound();
 
   return (
-    <html
-      lang={lang}
-      data-lang={lang}
-      className={`${display.variable} ${sans.variable} ${sinhala.variable} ${tamil.variable}`}
-    >
-      <body className="antialiased selection:bg-[#2563EB] selection:text-white">
-        <MotionProvider>{children}</MotionProvider>
-      </body>
-    </html>
+    <div lang={lang} data-lang={lang}>
+      <MotionProvider>{children}</MotionProvider>
+    </div>
   );
 }

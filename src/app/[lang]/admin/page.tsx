@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { AdminDashboard } from "@/components/admin-dashboard";
+import { AdminDashboard } from "@/features/admin/components/admin-dashboard";
 import { hasLocale } from "@/i18n/config";
 
 export default async function AdminPage({ params }: PageProps<"/[lang]/admin">) {

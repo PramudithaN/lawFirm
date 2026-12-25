@@ -54,12 +54,12 @@ body {
   overflow-x: hidden;
 }
 
-[data-lang="si"] body {
+[data-lang="si"] {
   font-family: var(--font-noto-sinhala), var(--font-sans), system-ui, sans-serif;
   line-height: 1.7;
 }
 
-[data-lang="ta"] body {
+[data-lang="ta"] {
   font-family: var(--font-noto-tamil), var(--font-sans), system-ui, sans-serif;
   line-height: 1.7;
 }
