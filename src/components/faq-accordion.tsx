@@ -49,7 +49,7 @@ export function FaqAccordion({ faq, contact, ui }: Props) {
   const otherChannels = site.channels.filter((c) => c.id !== "whatsapp");
 
   return (
-    <section id="faq" className="py-16 sm:py-20 bg-white border-t border-[#E6E8EE]">
+    <section id="faq" className="py-12 sm:py-20 bg-white border-t border-[#E6E8EE]">
       <div className="mx-auto max-w-[1140px] px-4 sm:px-6">
         {/* Clean Section Header */}
         <motion.div
@@ -129,7 +129,7 @@ export function FaqAccordion({ faq, contact, ui }: Props) {
                         transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
                         className="overflow-hidden"
                       >
-                        <div className="px-5 pb-5 pl-[3.25rem] pr-10 text-[14.5px] leading-[1.65] text-[#4B5565]">
+                        <div className="px-4 sm:px-5 pb-5 sm:pl-[3.25rem] sm:pr-10 text-[14px] sm:text-[14.5px] leading-[1.65] text-[#4B5565]">
                           {a}
                         </div>
                       </motion.div>
@@ -150,12 +150,12 @@ export function FaqAccordion({ faq, contact, ui }: Props) {
               />
 
               <div className="relative z-10">
-                <div className="flex items-center justify-between gap-2 mb-3">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-0.5 text-[11.5px] font-medium text-[#93C5FD]">
-                    <span className="h-1.5 w-1.5 rounded-full bg-[#3B82F6]" />
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                  <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-white/10 px-2.5 py-0.5 text-[11.5px] font-medium text-[#93C5FD]">
+                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#3B82F6]" />
                     {contact.eyebrow}
                   </span>
-                  <span className="text-[12px] text-white/55">
+                  <span className="text-[12px] text-white/55 whitespace-nowrap">
                     {site.leadCounsel.languages}
                   </span>
                 </div>

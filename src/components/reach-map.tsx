@@ -127,7 +127,7 @@ export function ReachMap({ reach, ui }: Props) {
   const representativeHubs = new Set(["london", "dubai", "tokyo", "sydney"]);
 
   return (
-    <section id="reach" className="py-16 sm:py-20 bg-white border-t border-[#E6E8EE]">
+    <section id="reach" className="py-12 sm:py-20 bg-white border-t border-[#E6E8EE]">
       <div className="mx-auto max-w-[1140px] px-4 sm:px-6">
         <motion.div
           initial={{ opacity: 0, y: 8 }}
@@ -289,7 +289,7 @@ export function ReachMap({ reach, ui }: Props) {
                       strokeWidth={1.6}
                     />
                     {showLabel && (
-                      <>
+                      <g className="hidden sm:block">
                         <line
                           x1={px}
                           y1={py}
@@ -323,7 +323,7 @@ export function ReachMap({ reach, ui }: Props) {
                             {pin.isHq ? reach.colombo : pin.label}
                           </text>
                         </g>
-                      </>
+                      </g>
                     )}
                   </g>
                 );

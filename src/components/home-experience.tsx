@@ -54,7 +54,7 @@ export function HomeExperience({ t }: Props) {
       <ReachMap reach={t.reach} ui={t.ui} />
 
       {/* 4. 03 · The Firm */}
-      <section id="about" className="py-16 sm:py-20 bg-[#0B1220] text-white">
+      <section id="about" className="py-12 sm:py-20 bg-[#0B1220] text-white overflow-x-clip">
         <div className="mx-auto max-w-[1140px] px-4 sm:px-6">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
             <motion.div
@@ -110,7 +110,7 @@ export function HomeExperience({ t }: Props) {
       </section>
 
       {/* 5. 04 · How It Works */}
-      <section id="process" className="py-16 sm:py-20 bg-white">
+      <section id="process" className="py-12 sm:py-20 bg-white overflow-x-clip">
         <div className="mx-auto max-w-[1140px] px-4 sm:px-6">
           <motion.div
             initial={{ opacity: 0, y: 10 }}
@@ -137,7 +137,7 @@ export function HomeExperience({ t }: Props) {
       </section>
 
       {/* 6. 05 · Consultations */}
-      <section id="booking" className="py-16 sm:py-20 bg-[#F8F9FB] border-t border-[#E6E8EE]">
+      <section id="booking" className="py-12 sm:py-20 bg-[#F8F9FB] border-t border-[#E6E8EE] overflow-x-clip">
         <div className="mx-auto max-w-[1140px] px-4 sm:px-6">
           <motion.div
             initial={{ opacity: 0, y: 10 }}

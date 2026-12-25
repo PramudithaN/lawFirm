@@ -42,7 +42,7 @@ export function HeroSection({ hero, ui }: Props) {
         className="pointer-events-none absolute inset-x-0 top-0 h-[420px] bg-modern-dots [mask-image:linear-gradient(to_bottom,black,transparent)]"
       />
 
-      <div className="relative mx-auto max-w-[1140px] px-4 sm:px-6 pt-12 pb-14 sm:pt-16 sm:pb-20">
+      <div className="relative mx-auto max-w-[1140px] px-4 sm:px-6 pt-8 pb-12 sm:pt-16 sm:pb-20">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
           {/* Left Column */}
           <div className="lg:col-span-6 flex flex-col items-start">
@@ -93,11 +93,11 @@ export function HeroSection({ hero, ui }: Props) {
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.4, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
-              className="flex flex-wrap items-center gap-3 mb-7"
+              className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3 mb-6 sm:mb-7 w-full sm:w-auto"
             >
               <a
                 href="#booking"
-                className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-[#0B1220] px-5 text-[14px] font-medium text-white shadow-[0_8px_20px_rgba(11,18,32,0.14)] hover:bg-[#1E293B] hover:-translate-y-0.5 transition-all no-underline"
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#0B1220] px-5 text-[14px] font-medium text-white shadow-[0_8px_20px_rgba(11,18,32,0.14)] hover:bg-[#1E293B] hover:-translate-y-0.5 transition-all no-underline"
               >
                 <span>{hero.primary}</span>
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -107,7 +107,7 @@ export function HeroSection({ hero, ui }: Props) {
                 href={site.whatsappHref}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-[#E6E8EE] bg-white px-4 text-[14px] font-medium text-[#0B1220] hover:border-[#CDD5DF] hover:bg-[#F8F9FB] transition-colors no-underline"
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-[#E6E8EE] bg-white px-4 text-[14px] font-medium text-[#0B1220] hover:border-[#CDD5DF] hover:bg-[#F8F9FB] transition-colors no-underline"
               >
                 <MessageCircle className="h-4 w-4 text-[#2563EB]" aria-hidden="true" />
                 <span>{ui.whatsappCta}</span>

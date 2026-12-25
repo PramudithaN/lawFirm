@@ -5,6 +5,7 @@ import {
   ArrowRight,
   Briefcase,
   Check,
+  ChevronDown,
   Compass,
   Globe2,
   Home,
@@ -36,28 +37,28 @@ export function MatterExplorer({
   const ActiveIcon = ICONS[safeIdx] ?? Scale;
 
   return (
-    <section id="services" className="py-16 sm:py-20 bg-[#F8F9FB] border-t border-[#E6E8EE]">
+    <section id="services" className="py-12 sm:py-20 bg-[#F8F9FB] border-t border-[#E6E8EE]">
       <div className="mx-auto max-w-[1140px] px-4 sm:px-6">
         <motion.div
           initial={{ opacity: 0, y: 8 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.05 }}
           transition={{ duration: 0.3 }}
-          className="max-w-xl mb-10"
+          className="max-w-xl mb-8 sm:mb-10"
         >
-          <p className="text-[12px] font-semibold uppercase tracking-wider text-[#2563EB] tabular-nums mb-2.5">
+          <p className="text-[12px] font-semibold uppercase tracking-wider text-[#2563EB] tabular-nums mb-2">
             {services.eyebrow}
           </p>
-          <h2 className="font-heading text-[1.75rem] sm:text-[2.2rem] font-semibold leading-[1.15] tracking-[-0.028em] text-[#0B1220] mb-2.5">
+          <h2 className="font-heading text-[1.65rem] sm:text-[2.2rem] font-semibold leading-[1.15] tracking-[-0.028em] text-[#0B1220] mb-2.5">
             {services.title}
           </h2>
-          <p className="text-[15px] leading-[1.6] text-[#4B5565] m-0">
+          <p className="text-[14.5px] sm:text-[15px] leading-[1.6] text-[#4B5565] m-0">
             {services.text}
           </p>
         </motion.div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-          {/* Interactive Hairline List */}
+          {/* Interactive List (Expands Inline Accordion on Mobile < lg; Drives Right Panel on Desktop lg+) */}
           <div
             className="lg:col-span-5 flex flex-col divide-y divide-[#E6E8EE] border-y border-[#E6E8EE]"
             role="tablist"
@@ -66,59 +67,112 @@ export function MatterExplorer({
             {services.items.map(([title, desc], idx) => {
               const Icon = ICONS[idx] ?? Scale;
               const isSelected = idx === safeIdx;
-              return (
-                <button
-                  key={title}
-                  type="button"
-                  role="tab"
-                  aria-selected={isSelected}
-                  onClick={() => onChangeActive(idx)}
-                  className={`relative flex items-center gap-3.5 py-4 px-3 text-left transition-colors cursor-pointer bg-transparent border-0 ${
-                    isSelected ? "bg-white" : "hover:bg-white/60"
-                  }`}
-                >
-                  {isSelected && (
-                    <motion.span
-                      layoutId="activeServiceIndicator"
-                      transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                      className="absolute left-0 top-2 bottom-2 w-[3px] rounded-full bg-[#2563EB]"
-                    />
-                  )}
+              const examples = services.examples[idx] ?? [];
 
-                  <span
-                    className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors ${
-                      isSelected
-                        ? "bg-[#EFF4FF] text-[#2563EB]"
-                        : "bg-[#EEF1F6] text-[#4B5565]"
+              return (
+                <div key={title} className={isSelected ? "bg-white" : ""}>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={isSelected}
+                    onClick={() => onChangeActive(idx)}
+                    className={`relative flex w-full items-center gap-3.5 py-4 px-3 text-left transition-colors cursor-pointer bg-transparent border-0 ${
+                      isSelected ? "" : "hover:bg-white/60"
                     }`}
                   >
-                    <Icon className="h-4 w-4" aria-hidden="true" />
-                  </span>
+                    {isSelected && (
+                      <motion.span
+                        layoutId="activeServiceIndicator"
+                        transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                        className="absolute left-0 top-2 bottom-2 w-[3px] rounded-full bg-[#2563EB]"
+                      />
+                    )}
 
-                  <div className="min-w-0 flex-1">
-                    <div
-                      className={`text-[15px] font-semibold leading-snug ${
-                        isSelected ? "text-[#0B1220]" : "text-[#364152]"
+                    <span
+                      className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors ${
+                        isSelected
+                          ? "bg-[#EFF4FF] text-[#2563EB]"
+                          : "bg-[#EEF1F6] text-[#4B5565]"
                       }`}
                     >
-                      {title}
-                    </div>
-                    <div className="text-[13px] text-[#697586] truncate mt-0.5">
-                      {desc}
-                    </div>
-                  </div>
+                      <Icon className="h-4 w-4" aria-hidden="true" />
+                    </span>
 
-                  <span className="text-[12px] font-medium tabular-nums text-[#9AA4B2] shrink-0">
-                    0{idx + 1}
-                  </span>
-                </button>
+                    <div className="min-w-0 flex-1">
+                      <div
+                        className={`text-[15px] font-semibold leading-snug ${
+                          isSelected ? "text-[#0B1220]" : "text-[#364152]"
+                        }`}
+                      >
+                        {title}
+                      </div>
+                      <div className="text-[13px] text-[#697586] truncate mt-0.5">
+                        {desc}
+                      </div>
+                    </div>
+
+                    <span className="hidden lg:inline text-[12px] font-medium tabular-nums text-[#9AA4B2] shrink-0">
+                      0{idx + 1}
+                    </span>
+                    <ChevronDown
+                      className={`lg:hidden h-4 w-4 shrink-0 text-[#697586] transition-transform duration-200 ${
+                        isSelected ? "rotate-180 text-[#2563EB]" : ""
+                      }`}
+                      aria-hidden="true"
+                    />
+                  </button>
+
+                  {/* Mobile-Only Inline Expanded Details (Immediate Feedback Right Under Tap) */}
+                  <AnimatePresence initial={false}>
+                    {isSelected && (
+                      <motion.div
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: "auto", opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                        className="overflow-hidden lg:hidden"
+                      >
+                        <div className="px-4 pb-5 pt-1 border-t border-[#F1F3F7]">
+                          <p className="text-[14px] leading-[1.6] text-[#4B5565] mb-4">
+                            {desc}
+                          </p>
+                          <div className="text-[11.5px] font-semibold uppercase tracking-wider text-[#697586] mb-2.5">
+                            {ui.examplesHeading}
+                          </div>
+                          <ul className="flex flex-col gap-2 m-0 p-0 list-none mb-5">
+                            {examples.map((example) => (
+                              <li
+                                key={example}
+                                className="flex items-start gap-2 text-[14px] leading-[1.5] text-[#0B1220]"
+                              >
+                                <Check
+                                  className="h-4 w-4 text-[#2563EB] shrink-0 mt-0.5"
+                                  aria-hidden="true"
+                                />
+                                <span>{example}</span>
+                              </li>
+                            ))}
+                          </ul>
+                          <button
+                            type="button"
+                            onClick={() => onBookTopic(title)}
+                            className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-[#0B1220] px-4 text-[13.5px] font-medium text-white hover:bg-[#1E293B] transition-colors cursor-pointer"
+                          >
+                            <span>{services.cta}</span>
+                            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                          </button>
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
               );
             })}
           </div>
 
-          {/* Clean Single-Surface Preview Canvas */}
-          <div className="lg:col-span-7 lg:sticky lg:top-24">
-            <div className="rounded-2xl border border-[#E6E8EE] bg-white p-6 sm:p-8 shadow-[0_10px_30px_rgba(11,18,32,0.04)]">
+          {/* Desktop-Only Sticky Detail Canvas */}
+          <div className="hidden lg:block lg:col-span-7 lg:sticky lg:top-24">
+            <div className="rounded-2xl border border-[#E6E8EE] bg-white p-8 shadow-[0_10px_30px_rgba(11,18,32,0.04)]">
               <AnimatePresence mode="wait">
                 <motion.div
                   key={activeTitle}
@@ -170,7 +224,7 @@ export function MatterExplorer({
                     <button
                       type="button"
                       onClick={() => onBookTopic(activeTitle)}
-                      className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#0B1220] px-4 text-[13.5px] font-medium text-white hover:bg-[#1E293B] transition-colors cursor-pointer shrink-0"
+                      className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#0B1220] px-4 text-[13.5px] font-medium text-white hover:bg-[#1E293B] transition-colors cursor-pointer shrink-0"
                     >
                       <span>{services.cta}</span>
                       <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />

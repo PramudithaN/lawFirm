@@ -307,11 +307,11 @@ export function CalBooking({ firmName, email, practiceAreas, selectedTopic, t, u
   ];
 
   return (
-    <div className="mt-8 max-w-[920px]">
-      <div className="rounded-2xl border border-[#E6E8EE] bg-white shadow-[0_14px_40px_rgba(11,18,32,0.05)] overflow-visible">
+    <div className="mt-8 w-full max-w-[920px] min-w-0">
+      <div className="w-full min-w-0 rounded-2xl border border-[#E6E8EE] bg-white shadow-[0_14px_40px_rgba(11,18,32,0.05)] overflow-visible">
         {/* Sleek Top Bar */}
-        <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-t-2xl border-b border-[#E6E8EE] bg-[#F8F9FB] px-5 py-3.5 sm:px-6">
-          <div className="flex items-center gap-2.5 text-[13.5px] tabular-nums">
+        <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-t-2xl border-b border-[#E6E8EE] bg-[#F8F9FB] px-4 py-3.5 sm:px-6">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] sm:text-[13.5px] tabular-nums">
             <span className="font-heading font-semibold text-[#0B1220]">{firmName}</span>
             <span className="text-[#CDD5DF]" aria-hidden="true">·</span>
             <span className="text-[#4B5565]">
@@ -320,7 +320,7 @@ export function CalBooking({ firmName, email, practiceAreas, selectedTopic, t, u
           </div>
 
           {step !== "confirmed" && (
-            <nav className="flex items-center gap-1.5" aria-label="Booking steps">
+            <nav className="flex flex-wrap items-center gap-1.5 min-w-0" aria-label="Booking steps">
               {stepItems.map((item) => {
                 const isActive = stepIndex === item.num;
                 const isDone = stepIndex > item.num;
@@ -335,7 +335,7 @@ export function CalBooking({ firmName, email, practiceAreas, selectedTopic, t, u
                         setStep(item.target);
                       }
                     }}
-                    className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[12px] font-medium whitespace-nowrap transition-colors ${
+                    className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11.5px] sm:text-[12px] font-medium whitespace-nowrap transition-colors ${
                       isActive
                         ? "bg-[#0B1220] text-white"
                         : isDone
@@ -786,19 +786,22 @@ export function CalBooking({ firmName, email, practiceAreas, selectedTopic, t, u
                 </button>
               </div>
 
-              <div className="inline-flex w-full sm:w-auto gap-1 rounded-xl border border-[#E6E8EE] bg-[#F8F9FB] p-1 mb-4" role="tablist">
+              <div
+                className="grid grid-cols-1 sm:inline-flex w-full sm:w-auto gap-1.5 rounded-xl border border-[#E6E8EE] bg-[#F8F9FB] p-1 mb-4"
+                role="tablist"
+              >
                 <button
                   type="button"
                   role="tab"
                   aria-selected={payTab === "qr"}
                   onClick={() => setPayTab("qr")}
-                  className={`flex-1 sm:flex-none inline-flex h-8 items-center justify-center gap-1.5 rounded-lg px-3 text-[13px] font-medium transition-colors cursor-pointer ${
+                  className={`inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-[13px] font-medium leading-snug text-center transition-colors cursor-pointer ${
                     payTab === "qr"
                       ? "bg-white text-[#0B1220] shadow-[0_1px_2px_rgba(11,18,32,0.08)]"
                       : "text-[#697586] hover:text-[#0B1220]"
                   }`}
                 >
-                  <QrCode className="h-3.5 w-3.5" aria-hidden="true" />
+                  <QrCode className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span>{t.lankaQrTitle}</span>
                 </button>
 
@@ -807,13 +810,13 @@ export function CalBooking({ firmName, email, practiceAreas, selectedTopic, t, u
                   role="tab"
                   aria-selected={payTab === "bank"}
                   onClick={() => setPayTab("bank")}
-                  className={`flex-1 sm:flex-none inline-flex h-8 items-center justify-center gap-1.5 rounded-lg px-3 text-[13px] font-medium transition-colors cursor-pointer ${
+                  className={`inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-[13px] font-medium leading-snug text-center transition-colors cursor-pointer ${
                     payTab === "bank"
                       ? "bg-white text-[#0B1220] shadow-[0_1px_2px_rgba(11,18,32,0.08)]"
                       : "text-[#697586] hover:text-[#0B1220]"
                   }`}
                 >
-                  <Building2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <Building2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span>{t.bankTransferTitle}</span>
                 </button>
               </div>
@@ -886,17 +889,17 @@ export function CalBooking({ firmName, email, practiceAreas, selectedTopic, t, u
                       { label: "SWIFT (BIC)", val: site.bankFallback.swiftCode, copyKey: "swift" },
                       { label: "Reference", val: bookingRef, copyKey: "ref" },
                     ].map((row) => (
-                      <div key={row.label} className="flex flex-wrap items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0">
-                        <span className="text-[#697586]">{row.label}</span>
-                        <div className="flex items-center gap-2">
-                          <strong className="font-semibold tabular-nums text-[13.5px] text-[#0B1220]">
+                      <div key={row.label} className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-3 py-2.5 first:pt-0 last:pb-0 min-w-0">
+                        <span className="text-[12.5px] sm:text-[13.5px] text-[#697586] shrink-0">{row.label}</span>
+                        <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 min-w-0">
+                          <strong className="font-semibold tabular-nums text-[13.5px] text-[#0B1220] break-words">
                             {row.val}
                           </strong>
                           {row.copyKey && (
                             <button
                               type="button"
                               onClick={() => copyText(row.copyKey!, row.val)}
-                              className="inline-flex h-7 items-center gap-1 rounded-lg border border-[#DCE1EA] bg-white px-2.5 text-[11.5px] font-medium text-[#364152] hover:border-[#2563EB] hover:text-[#2563EB] cursor-pointer"
+                              className="inline-flex h-7 items-center gap-1 rounded-lg border border-[#DCE1EA] bg-white px-2.5 text-[11.5px] font-medium text-[#364152] hover:border-[#2563EB] hover:text-[#2563EB] cursor-pointer shrink-0"
                             >
                               {copiedField === row.copyKey ? (
                                 <>
@@ -918,8 +921,8 @@ export function CalBooking({ firmName, email, practiceAreas, selectedTopic, t, u
                 )}
               </div>
 
-              <div className="flex flex-col sm:flex-row sm:items-start gap-3">
-                <div className="flex-1 flex flex-col">
+              <div className="flex flex-col sm:flex-row sm:items-start gap-3 min-w-0">
+                <div className="flex-1 min-w-0 flex flex-col">
                   <label htmlFor="bk-slip" className="text-[12.5px] font-medium text-[#4B5565] mb-1">
                     {t.slipLabel}
                   </label>
@@ -941,7 +944,7 @@ export function CalBooking({ firmName, email, practiceAreas, selectedTopic, t, u
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="sm:mt-[22px] inline-flex h-10 min-w-[210px] items-center justify-center gap-2 rounded-xl bg-[#0B1220] px-5 text-[14px] font-medium text-white hover:bg-[#1E293B] disabled:opacity-60 transition-colors cursor-pointer shrink-0"
+                  className="sm:mt-[22px] inline-flex min-h-[42px] w-full sm:w-auto sm:min-w-[210px] items-center justify-center gap-2 rounded-xl bg-[#0B1220] px-4 sm:px-5 py-2 text-[13.5px] sm:text-[14px] font-medium text-white text-center hover:bg-[#1E293B] disabled:opacity-60 transition-colors cursor-pointer shrink-0"
                 >
                   {submitting ? (
                     <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />

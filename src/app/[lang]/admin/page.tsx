@@ -7,10 +7,8 @@ export default async function AdminPage({ params }: PageProps<"/[lang]/admin">) 
   if (!hasLocale(lang)) notFound();
 
   return (
-    <div className="page-shell">
-      <div className="page-inner">
-        <AdminDashboard lang={lang} />
-      </div>
+    <div className="min-h-screen bg-[#F8F9FB] text-[#0B1220]">
+      <AdminDashboard lang={lang} />
     </div>
   );
 }
