@@ -1,29 +1,42 @@
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
-import { DM_Sans, DM_Serif_Display, Noto_Sans_Sinhala, Noto_Sans_Tamil } from "next/font/google";
+import {
+  IBM_Plex_Mono,
+  Inter,
+  Noto_Sans_Sinhala,
+  Noto_Sans_Tamil,
+  Plus_Jakarta_Sans,
+} from "next/font/google";
+import { MotionProvider } from "@/components/motion-provider";
 import { hasLocale, locales } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { site } from "@/data/site";
 import "../globals.css";
 
-const sans = DM_Sans({
+const display = Plus_Jakarta_Sans({
   subsets: ["latin"],
-  weight: ["300", "400", "500", "600"],
-  variable: "--font-dm-sans",
+  weight: ["500", "600", "700"],
+  variable: "--font-display",
   display: "swap",
 });
 
-const serif = DM_Serif_Display({
+const sans = Inter({
   subsets: ["latin"],
-  weight: "400",
-  style: ["normal", "italic"],
-  variable: "--font-dm-serif",
+  weight: ["400", "500", "600"],
+  variable: "--font-sans",
+  display: "swap",
+});
+
+const mono = IBM_Plex_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500"],
+  variable: "--font-mono",
   display: "swap",
 });
 
 const sinhala = Noto_Sans_Sinhala({
   subsets: ["sinhala"],
-  weight: ["400", "500", "600"],
+  weight: ["400", "500", "600", "700"],
   variable: "--font-noto-sinhala",
   display: "swap",
   preload: false,
@@ -31,7 +44,7 @@ const sinhala = Noto_Sans_Sinhala({
 
 const tamil = Noto_Sans_Tamil({
   subsets: ["tamil"],
-  weight: ["400", "500", "600"],
+  weight: ["400", "500", "600", "700"],
   variable: "--font-noto-tamil",
   display: "swap",
   preload: false,
@@ -64,7 +77,7 @@ export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Prom
 }
 
 export const viewport: Viewport = {
-  themeColor: "#14130f",
+  themeColor: "#FFFFFF",
 };
 
 export default async function RootLayout({ children, params }: LayoutProps<"/[lang]">) {
@@ -75,9 +88,11 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
     <html
       lang={lang}
       data-lang={lang}
-      className={`${sans.variable} ${serif.variable} ${sinhala.variable} ${tamil.variable}`}
+      className={`${display.variable} ${sans.variable} ${mono.variable} ${sinhala.variable} ${tamil.variable}`}
     >
-      <body>{children}</body>
+      <body className="antialiased selection:bg-[#2563EB] selection:text-white">
+        <MotionProvider>{children}</MotionProvider>
+      </body>
     </html>
   );
 }

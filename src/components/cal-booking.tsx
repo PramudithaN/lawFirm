@@ -1,309 +1,769 @@
 "use client";
 
-import { useEffect, useId, useMemo, useState } from "react";
-import type { Dictionary } from "@/i18n/dictionaries/en";
-import { ArrowIcon, CalendarIcon } from "./icons";
-
-type CalApi = ((...args: unknown[]) => void) & {
-  loaded?: boolean;
-  ns?: Record<string, (...args: unknown[]) => void>;
-  q?: unknown[];
-};
-
-declare global {
-  interface Window {
-    Cal?: CalApi;
-  }
-}
-
-/** Official Cal.com embed bootstrap, typed and wrapped so it only runs once. */
-function ensureCal(origin: string) {
-  const w = window;
-  if (w.Cal) return w.Cal;
-  const push = (api: { q: unknown[] }, args: unknown) => api.q.push(args);
-  const cal = function (...args: unknown[]) {
-    const self = w.Cal as CalApi & { q: unknown[]; ns: Record<string, CalApi & { q: unknown[] }> };
-    if (!self.loaded) {
-      self.ns = {};
-      self.q = self.q || [];
-      const script = document.createElement("script");
-      script.src = `${origin.replace(/\/$/, "")}/embed/embed.js`;
-      script.async = true;
-      document.head.appendChild(script);
-      self.loaded = true;
-    }
-    if (args[0] === "init") {
-      const api = function (...inner: unknown[]) {
-        push(api as unknown as { q: unknown[] }, inner);
-      } as CalApi & { q: unknown[] };
-      api.q = [];
-      const namespace = args[1];
-      if (typeof namespace === "string") {
-        self.ns[namespace] = self.ns[namespace] || api;
-        push(self.ns[namespace], args);
-        push(self, ["initNamespace", namespace]);
-      } else {
-        push(self, args);
-      }
-      return;
-    }
-    push(self, args);
-  } as CalApi;
-  w.Cal = cal;
-  return cal;
-}
+import { AnimatePresence, motion } from "motion/react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Building2,
+  Check,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  Copy,
+  MessageCircle,
+  QrCode,
+  ShieldCheck,
+} from "lucide-react";
+import { useEffect, useState } from "react";
+import { site } from "@/data/site";
+import type { Dictionary } from "@/i18n/get-dictionary";
 
 type Props = {
-  calLink: string | null;
-  calOrigin: string;
-  fallbackHref: string;
+  firmName: string;
+  email: string;
+  practiceAreas: string[];
+  selectedTopic?: string;
   t: Dictionary["booking"];
+  ui: Dictionary["ui"];
 };
 
-const NAMESPACE = "consultation";
+const IST_SLOTS = ["09:30", "11:00", "14:30", "16:00", "18:30", "20:00"] as const;
+const CONSULT_LANGUAGES = ["English", "සිංහල (Sinhala)", "தமிழ் (Tamil)"] as const;
 
-export function CalBooking({ calLink, calOrigin, fallbackHref, t }: Props) {
-  const elementId = `cal-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
-  const [ready, setReady] = useState(false);
-  const [monthOffset, setMonthOffset] = useState(0);
-  const [selectedDay, setSelectedDay] = useState<number | null>(12);
-  const [selectedSlot, setSelectedSlot] = useState<string | null>("10:00");
-  const monthDate = useMemo(() => new Date(2026, monthOffset, 1), [monthOffset]);
-  const year = monthDate.getFullYear();
-  const month = monthDate.getMonth();
-  const firstSundayOffset = monthDate.getDay();
-  const monthDays = new Date(year, month + 1, 0).getDate();
-  const days = Array.from({ length: Math.ceil((firstSundayOffset + monthDays) / 7) * 7 }, (_, i) => i - firstSundayOffset + 1);
-  const unavailable = new Set([17, 18, 19]);
-  const slots = ["09:00", "09:15", "09:30", "09:45", "10:00", "10:15", "10:30"];
-  const monthLabel = new Intl.DateTimeFormat("en", { month: "long", year: "numeric" }).format(monthDate);
+function format12hFrom24(hhmm: string): string {
+  const [hStr, mStr] = hhmm.split(":");
+  const h = Number(hStr);
+  const period = h >= 12 ? "PM" : "AM";
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return `${h12}:${mStr} ${period}`;
+}
+
+function formatLocal12hFromIst(date: Date, istTime: string): string {
+  const [h, m] = istTime.split(":").map(Number);
+  const yyyy = date.getFullYear();
+  const mm = String(date.getMonth() + 1).padStart(2, "0");
+  const dd = String(date.getDate()).padStart(2, "0");
+  const hh = String(h).padStart(2, "0");
+  const min = String(m).padStart(2, "0");
+  const utcDate = new Date(`${yyyy}-${mm}-${dd}T${hh}:${min}:00+05:30`);
+  if (Number.isNaN(utcDate.getTime())) return format12hFrom24(istTime);
+  return utcDate.toLocaleTimeString([], {
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  });
+}
+
+function formatHoldTimer(seconds: number): string {
+  const m = String(Math.floor(seconds / 60)).padStart(2, "0");
+  const s = String(seconds % 60).padStart(2, "0");
+  return `${m}:${s}`;
+}
+
+export function CalBooking({ firmName, email, practiceAreas, selectedTopic, t, ui }: Props) {
+  const [today, setToday] = useState<Date | null>(null);
+  const [viewYear, setViewYear] = useState(2026);
+  const [viewMonth, setViewMonth] = useState(11);
+  const [selectedDate, setSelectedDate] = useState<Date | null>(null);
+  const [selectedTime, setSelectedTime] = useState<string | null>(null);
+  const [step, setStep] = useState<"pick" | "intake" | "payment" | "confirmed">("pick");
+
+  const [consultLang, setConsultLang] = useState<string>(CONSULT_LANGUAGES[0]);
+  const [topic, setTopic] = useState<string>(selectedTopic || practiceAreas[0] || "Property & Land");
+  const [name, setName] = useState("");
+  const [clientEmail, setClientEmail] = useState("");
+  const [country, setCountry] = useState("");
+  const [summary, setSummary] = useState("");
+  const [pdpaAccepted, setPdpaAccepted] = useState(false);
+
+  const [payTab, setPayTab] = useState<"qr" | "bank">("qr");
+  const [holdSeconds, setHoldSeconds] = useState(1800);
+  const [qrTampered, setQrTampered] = useState(false);
+  const [slipRef, setSlipRef] = useState("");
+  const [bookingRef, setBookingRef] = useState("");
+  const [copiedField, setCopiedField] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!calLink) return;
-    const Cal = ensureCal(calOrigin);
-    Cal("init", NAMESPACE, { origin: calOrigin });
-    const ns = Cal.ns?.[NAMESPACE];
-    if (!ns) return;
-    ns("inline", {
-      elementOrSelector: `#${elementId}`,
-      calLink,
-      config: { layout: "month_view", theme: "light" },
-    });
-    ns("ui", {
-      theme: "light",
-      layout: "month_view",
-      hideEventTypeDetails: false,
-      cssVarsPerTheme: { light: { "cal-brand": "#1a1813" } },
-    });
-    ns("on", { action: "linkReady", callback: () => setReady(true) });
-  }, [calLink, calOrigin, elementId]);
+    if (selectedTopic && practiceAreas.includes(selectedTopic)) {
+      requestAnimationFrame(() => setTopic(selectedTopic));
+    }
+  }, [selectedTopic, practiceAreas]);
 
-  if (calLink) {
-    return (
-      <div className="cal-shell">
-        {!ready && (
-          <div className="cal-loading" role="status">
-            <span className="cal-spinner" aria-hidden="true" />
-            {t.loading}
-          </div>
-        )}
-        <div id={elementId} className="cal-inline" />
-      </div>
-    );
-  }
+  useEffect(() => {
+    const raf = requestAnimationFrame(() => {
+      const now = new Date();
+      now.setHours(0, 0, 0, 0);
+      setToday(now);
+      setViewYear(now.getFullYear());
+      setViewMonth(now.getMonth());
+      const firstAvail = new Date(now);
+      firstAvail.setDate(now.getDate() + 1);
+      if (firstAvail.getDay() === 0) firstAvail.setDate(firstAvail.getDate() + 1);
+      setSelectedDate(firstAvail);
+      setSelectedTime("16:00");
+    });
+    return () => cancelAnimationFrame(raf);
+  }, []);
 
-  // Preview shown until NEXT_PUBLIC_CAL_LINK is configured.
-  const selectedDate = selectedDay ? new Date(year, month, selectedDay) : null;
-  const formattedDate = selectedDate
-    ? new Intl.DateTimeFormat("en", { weekday: "long", month: "long", day: "numeric" }).format(selectedDate)
-    : null;
-  const requestHref = selectedDate && selectedSlot
-    ? `${fallbackHref}${fallbackHref.includes("?") ? "&" : "?"}body=${encodeURIComponent(`Please request a consultation on ${selectedDate.toLocaleDateString()} at ${selectedSlot}.`)}`
-    : fallbackHref;
+  useEffect(() => {
+    if (step !== "payment") return;
+    const timer = setInterval(() => {
+      setHoldSeconds((prev) => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [step]);
+
+  const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+  const firstDayOffset = (new Date(viewYear, viewMonth, 1).getDay() + 6) % 7;
+
+  const isSameDay = (a: Date | null, b: Date) =>
+    !!a &&
+    a.getFullYear() === b.getFullYear() &&
+    a.getMonth() === b.getMonth() &&
+    a.getDate() === b.getDate();
+
+  const isBookable = (d: Date) => {
+    if (!today) return false;
+    if (d.getDay() === 0) return false;
+    return d >= today;
+  };
+
+  const prevMonth = () => {
+    if (viewMonth === 0) {
+      setViewYear((y) => y - 1);
+      setViewMonth(11);
+    } else {
+      setViewMonth((m) => m - 1);
+    }
+  };
+
+  const nextMonth = () => {
+    if (viewMonth === 11) {
+      setViewYear((y) => y + 1);
+      setViewMonth(0);
+    } else {
+      setViewMonth((m) => m + 1);
+    }
+  };
+
+  const shortDate = selectedDate
+    ? `${t.months[selectedDate.getMonth()].slice(0, 3)} ${selectedDate.getDate()}, ${selectedDate.getFullYear()}`
+    : "—";
+
+  const selectedLocalTime =
+    selectedDate && selectedTime ? formatLocal12hFromIst(selectedDate, selectedTime) : "—";
+  const selectedColomboTime = selectedTime ? format12hFrom24(selectedTime) : "—";
+
+  const handleIntakeSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!pdpaAccepted) return;
+    setHoldSeconds(1800);
+    setBookingRef(`FL-${String(Math.floor(100000 + Math.random() * 900000))}`);
+    setStep("payment");
+  };
+
+  const handlePaymentSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!slipRef.trim()) return;
+    setStep("confirmed");
+  };
+
+  const copyText = (key: string, value: string) => {
+    navigator.clipboard?.writeText(value);
+    setCopiedField(key);
+    setTimeout(() => setCopiedField(null), 1800);
+  };
+
+  const stepIndex = step === "pick" ? 1 : step === "intake" ? 2 : 3;
+
+  const stepItems = [
+    { num: 1, label: t.step1Label.replace(/^1\.\s*/, ""), target: "pick" as const },
+    { num: 2, label: t.step2Label.replace(/^2\.\s*/, ""), target: "intake" as const },
+    { num: 3, label: t.step3Label.replace(/^3\.\s*/, ""), target: "payment" as const },
+  ];
 
   return (
-    <div
-      aria-label={t.previewTitle}
-      style={{
-        backgroundColor: "#161616",
-        color: "#F5F5F5",
-        borderRadius: "12px",
-        border: "1px solid #2A2A2A",
-        overflow: "hidden",
-        fontFamily: "var(--font-dm-sans), system-ui, sans-serif",
-      }}
-    >
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "1.25fr 0.85fr",
-          borderBottom: "1px solid #2A2A2A",
-        }}
-      >
-        {/* Left: Calendar */}
-        <div style={{ padding: "1.5rem", borderRight: "1px solid #2A2A2A" }}>
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              marginBottom: "1.25rem",
-            }}
-          >
-            <button
-              type="button"
-              aria-label="Previous month"
-              onClick={() => { setMonthOffset((n) => n - 1); setSelectedDay(null); setSelectedSlot(null); }}
-              style={{
-                background: "transparent",
-                border: "none",
-                color: "#8E8E93",
-                fontSize: "1.1rem",
-                cursor: "pointer",
-                padding: "0.25rem 0.5rem",
-              }}
-            >
-              &lsaquo;
-            </button>
-            <strong style={{ fontSize: "0.95rem", fontWeight: 500, color: "#F5F5F5" }}>
-              {monthLabel}
-            </strong>
-            <button
-              type="button"
-              aria-label="Next month"
-              onClick={() => { setMonthOffset((n) => n + 1); setSelectedDay(null); setSelectedSlot(null); }}
-              style={{
-                background: "transparent",
-                border: "none",
-                color: "#8E8E93",
-                fontSize: "1.1rem",
-                cursor: "pointer",
-                padding: "0.25rem 0.5rem",
-              }}
-            >
-              &rsaquo;
-            </button>
+    <div className="mt-8 max-w-[920px]">
+      <div className="rounded-2xl border border-[#E6E8EE] bg-white shadow-[0_14px_40px_rgba(11,18,32,0.05)] overflow-hidden">
+        {/* Sleek Top Bar */}
+        <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E6E8EE] bg-[#F8F9FB] px-5 py-3.5 sm:px-6">
+          <div className="flex items-center gap-2.5 text-[13.5px]">
+            <span className="font-heading font-semibold text-[#0B1220]">{firmName}</span>
+            <span className="text-[#CDD5DF]" aria-hidden="true">·</span>
+            <span className="text-[#4B5565]">
+              {t.duration} · <strong className="text-[#0B1220]">{site.bankFallback.feeUsd}</strong> ({site.bankFallback.feeLkr})
+            </span>
           </div>
 
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(7, 1fr)",
-              gap: "0.35rem",
-              textAlign: "center",
-              marginBottom: "0.5rem",
-            }}
-          >
-            {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => (
-              <span key={d} style={{ fontSize: "0.72rem", color: "#8E8E93", paddingBottom: "0.35rem" }}>
-                {d}
-              </span>
-            ))}
+          {step !== "confirmed" && (
+            <nav className="flex items-center gap-1.5" aria-label="Booking steps">
+              {stepItems.map((item) => {
+                const isActive = stepIndex === item.num;
+                const isDone = stepIndex > item.num;
+                return (
+                  <button
+                    key={item.num}
+                    type="button"
+                    disabled={!isDone}
+                    onClick={() => isDone && setStep(item.target)}
+                    className={`inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[12px] font-medium whitespace-nowrap transition-colors ${
+                      isActive
+                        ? "bg-[#0B1220] text-white"
+                        : isDone
+                          ? "bg-[#EFF4FF] text-[#1D4ED8] cursor-pointer hover:bg-[#DBEAFE]"
+                          : "text-[#697586]"
+                    }`}
+                  >
+                    <span className="font-mono text-[11px]">{isDone ? "✓" : item.num}</span>
+                    <span>{item.label}</span>
+                  </button>
+                );
+              })}
+            </nav>
+          )}
+        </header>
 
-            {days.map((d, i) => {
-              const inMonth = d >= 1 && d <= monthDays;
-              const isUnavailable = unavailable.has(d);
-              const isSelected = selectedDay === d;
-              return (
+        <AnimatePresence mode="wait">
+          {/* STEP 1: DATE & TIME */}
+          {step === "pick" && (
+            <motion.div
+              key="step-pick"
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.18 }}
+              className="p-5 sm:p-6"
+            >
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pb-5 mb-5 border-b border-[#E6E8EE]">
+                <div className="flex flex-col gap-1">
+                  <label htmlFor="bk-topic" className="text-[12.5px] font-medium text-[#4B5565]">
+                    {t.topicLabel}
+                  </label>
+                  <select
+                    id="bk-topic"
+                    value={topic}
+                    onChange={(e) => setTopic(e.target.value)}
+                    className="h-10 w-full rounded-lg border border-[#DCE1EA] bg-white px-3 text-[14px] text-[#0B1220]"
+                  >
+                    {practiceAreas.map((area) => (
+                      <option key={area} value={area}>
+                        {area}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="flex flex-col gap-1">
+                  <label htmlFor="bk-lang" className="text-[12.5px] font-medium text-[#4B5565]">
+                    {t.languageLabel}
+                  </label>
+                  <select
+                    id="bk-lang"
+                    value={consultLang}
+                    onChange={(e) => setConsultLang(e.target.value)}
+                    className="h-10 w-full rounded-lg border border-[#DCE1EA] bg-white px-3 text-[14px] text-[#0B1220]"
+                  >
+                    {CONSULT_LANGUAGES.map((l) => (
+                      <option key={l} value={l}>
+                        {l}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
+                {/* Compact Clean Calendar */}
+                <div className="md:col-span-6">
+                  <div className="flex items-center justify-between mb-3">
+                    <span className="text-[14.5px] font-semibold text-[#0B1220]">
+                      {t.months[viewMonth]} {viewYear}
+                    </span>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={prevMonth}
+                        aria-label={t.prevMonth}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E6E8EE] bg-white text-[#4B5565] hover:text-[#0B1220] hover:bg-[#F8F9FB] cursor-pointer"
+                      >
+                        <ChevronLeft className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={nextMonth}
+                        aria-label={t.nextMonth}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E6E8EE] bg-white text-[#4B5565] hover:text-[#0B1220] hover:bg-[#F8F9FB] cursor-pointer"
+                      >
+                        <ChevronRight className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-7 gap-1 mb-1.5 text-center">
+                    {t.weekdays.map((wd) => (
+                      <span key={wd} className="text-[11.5px] font-medium text-[#697586] py-1">
+                        {wd}
+                      </span>
+                    ))}
+                  </div>
+
+                  <div className="grid grid-cols-7 gap-1">
+                    {Array.from({ length: firstDayOffset }).map((_, i) => (
+                      <span key={`empty-${i}`} />
+                    ))}
+                    {Array.from({ length: daysInMonth }).map((_, idx) => {
+                      const dayNum = idx + 1;
+                      const d = new Date(viewYear, viewMonth, dayNum);
+                      const available = isBookable(d);
+                      const selected = isSameDay(selectedDate, d);
+                      return (
+                        <button
+                          key={dayNum}
+                          type="button"
+                          disabled={!available}
+                          onClick={() => setSelectedDate(d)}
+                          className={`h-9 rounded-lg text-[13.5px] font-medium transition-colors ${
+                            selected
+                              ? "bg-[#2563EB] text-white cursor-pointer"
+                              : available
+                                ? "text-[#0B1220] hover:bg-[#EFF4FF] hover:text-[#1D4ED8] cursor-pointer"
+                                : "text-[#CBD5E1] cursor-not-allowed"
+                          }`}
+                        >
+                          {dayNum}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Clean Time Grid + Inline Dual-Clock Note */}
+                <div className="md:col-span-6 md:border-l md:border-[#E6E8EE] md:pl-6 flex flex-col gap-4">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="text-[14.5px] font-semibold text-[#0B1220]">{shortDate}</span>
+                    <span className="text-[12px] text-[#697586]">{t.localTimeLabel}</span>
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                    {selectedDate &&
+                      IST_SLOTS.map((slot) => {
+                        const active = selectedTime === slot;
+                        const local12h = formatLocal12hFromIst(selectedDate, slot);
+                        return (
+                          <button
+                            key={slot}
+                            type="button"
+                            onClick={() => setSelectedTime(slot)}
+                            className={`h-10 rounded-lg border text-[13.5px] font-medium transition-colors cursor-pointer ${
+                              active
+                                ? "border-[#2563EB] bg-[#EFF4FF] text-[#1D4ED8] font-semibold"
+                                : "border-[#E6E8EE] bg-white text-[#0B1220] hover:border-[#CDD5DF] hover:bg-[#F8F9FB]"
+                            }`}
+                          >
+                            {local12h}
+                          </button>
+                        );
+                      })}
+                  </div>
+
+                  {selectedDate && selectedTime && (
+                    <div className="rounded-lg bg-[#F8F9FB] border border-[#E6E8EE] px-3.5 py-2.5 text-[12.5px] text-[#4B5565] flex flex-wrap items-center justify-between gap-2">
+                      <span>
+                        {t.colomboTimeLabel}: <strong className="font-mono text-[#0B1220]">{selectedColomboTime}</strong>
+                      </span>
+                      <span className="text-[#697586]">{t.videoCallLabel}</span>
+                    </div>
+                  )}
+
+                  <button
+                    type="button"
+                    disabled={!selectedDate || !selectedTime}
+                    onClick={() => setStep("intake")}
+                    className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#0B1220] px-5 text-[14px] font-medium text-white hover:bg-[#1E293B] disabled:opacity-50 transition-colors cursor-pointer"
+                  >
+                    <span>{t.confirmCta}</span>
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          )}
+
+          {/* STEP 2: YOUR DETAILS */}
+          {step === "intake" && (
+            <motion.form
+              key="step-intake"
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.18 }}
+              className="p-5 sm:p-6"
+              onSubmit={handleIntakeSubmit}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-5 border-b border-[#E6E8EE] text-[13px]">
+                <div className="flex flex-wrap items-center gap-2 text-[#4B5565]">
+                  <strong className="text-[#0B1220]">{shortDate}</strong>
+                  <span>·</span>
+                  <strong className="text-[#2563EB]">{selectedLocalTime}</strong>
+                  <span>·</span>
+                  <span>{topic}</span>
+                  <span>·</span>
+                  <span>{consultLang}</span>
+                </div>
                 <button
                   type="button"
-                  key={`${month}-${i}`}
-                  disabled={!inMonth || isUnavailable}
-                  aria-label={inMonth ? `${monthLabel} ${d}` : undefined}
-                  aria-pressed={isSelected}
-                  onClick={() => setSelectedDay(d)}
-                  style={{
-                    height: "2.25rem",
-                    borderRadius: "8px",
-                    border: "none",
-                    backgroundColor: isSelected ? "#E5E5E5" : "transparent",
-                    color: !inMonth ? "transparent" : isSelected ? "#141414" : isUnavailable ? "#555555" : "#F5F5F5",
-                    textDecoration: isUnavailable ? "line-through" : "none",
-                    fontSize: "0.84rem",
-                    fontWeight: isSelected ? 600 : 400,
-                    cursor: !inMonth || isUnavailable ? "default" : "pointer",
-                  }}
+                  onClick={() => setStep("pick")}
+                  className="inline-flex items-center gap-1 text-[13px] font-medium text-[#4B5565] hover:text-[#0B1220] cursor-pointer bg-transparent border-0 p-0"
                 >
-                  {inMonth ? d : ""}
+                  <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                  {t.backCta}
                 </button>
-              );
-            })}
-          </div>
-        </div>
+              </div>
 
-        {/* Right: Time Slots */}
-        <div
-          style={{
-            padding: "1.25rem",
-            display: "flex",
-            flexDirection: "column",
-            gap: "0.55rem",
-            maxHeight: "310px",
-            overflowY: "auto",
-          }}
-        >
-          {slots.map((s) => {
-            const isSelected = selectedSlot === s;
-            return (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mb-4">
+                <div className="flex flex-col gap-1">
+                  <label htmlFor="bk-name" className="text-[12.5px] font-medium text-[#4B5565]">
+                    {t.nameLabel}
+                  </label>
+                  <input
+                    id="bk-name"
+                    type="text"
+                    required
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder={t.namePlaceholder}
+                    className="h-10 w-full rounded-lg border border-[#DCE1EA] bg-white px-3 text-[14px] text-[#0B1220] placeholder:text-[#9AA4B2]"
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1">
+                  <label htmlFor="bk-email" className="text-[12.5px] font-medium text-[#4B5565]">
+                    {t.emailLabel}
+                  </label>
+                  <input
+                    id="bk-email"
+                    type="email"
+                    required
+                    value={clientEmail}
+                    onChange={(e) => setClientEmail(e.target.value)}
+                    placeholder={t.emailPlaceholder}
+                    className="h-10 w-full rounded-lg border border-[#DCE1EA] bg-white px-3 text-[14px] text-[#0B1220] placeholder:text-[#9AA4B2]"
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1">
+                  <label htmlFor="bk-country" className="text-[12.5px] font-medium text-[#4B5565]">
+                    {t.countryLabel}
+                  </label>
+                  <input
+                    id="bk-country"
+                    type="text"
+                    required
+                    value={country}
+                    onChange={(e) => setCountry(e.target.value)}
+                    placeholder={t.countryPlaceholder}
+                    className="h-10 w-full rounded-lg border border-[#DCE1EA] bg-white px-3 text-[14px] text-[#0B1220] placeholder:text-[#9AA4B2]"
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1">
+                  <label htmlFor="bk-summary" className="text-[12.5px] font-medium text-[#4B5565]">
+                    {t.summaryLabel}
+                  </label>
+                  <input
+                    id="bk-summary"
+                    type="text"
+                    required
+                    value={summary}
+                    onChange={(e) => setSummary(e.target.value)}
+                    placeholder={t.summaryPlaceholder}
+                    className="h-10 w-full rounded-lg border border-[#DCE1EA] bg-white px-3 text-[14px] text-[#0B1220] placeholder:text-[#9AA4B2]"
+                  />
+                </div>
+              </div>
+
+              <label className="flex items-start gap-2.5 rounded-lg border border-[#E6E8EE] bg-[#F8F9FB] p-3.5 mb-5 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={pdpaAccepted}
+                  onChange={(e) => setPdpaAccepted(e.target.checked)}
+                  required
+                  className="mt-0.5 h-4 w-4 shrink-0 accent-[#2563EB] cursor-pointer"
+                />
+                <span className="text-[12.5px] leading-[1.55] text-[#4B5565]">
+                  {t.pdpaConsent}
+                </span>
+              </label>
+
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <p className="text-[12.5px] text-[#697586] m-0">{t.note}</p>
+                <button
+                  type="submit"
+                  disabled={!pdpaAccepted}
+                  className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-[#0B1220] px-5 text-[14px] font-medium text-white hover:bg-[#1E293B] disabled:opacity-50 transition-colors cursor-pointer shrink-0"
+                >
+                  <span>{t.confirmCta}</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+            </motion.form>
+          )}
+
+          {/* STEP 3: PAYMENT */}
+          {step === "payment" && (
+            <motion.form
+              key="step-payment"
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.18 }}
+              className="p-5 sm:p-6"
+              onSubmit={handlePaymentSubmit}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-5 border-b border-[#E6E8EE] text-[13px]">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <span className="font-mono font-semibold text-[#2563EB] bg-[#EFF4FF] px-2.5 py-0.5 rounded-md">
+                    {bookingRef}
+                  </span>
+                  <span className="font-medium text-[#0B1220]">
+                    {site.bankFallback.feeUsd} ({site.bankFallback.feeLkr})
+                  </span>
+                  <span className="inline-flex items-center gap-1 font-mono text-[12px] text-[#697586]">
+                    <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                    {t.holdTimerLabel} {formatHoldTimer(holdSeconds)}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setStep("intake")}
+                  className="inline-flex items-center gap-1 text-[13px] font-medium text-[#4B5565] hover:text-[#0B1220] cursor-pointer bg-transparent border-0 p-0"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                  {t.step2Label.replace(/^2\.\s*/, "")}
+                </button>
+              </div>
+
+              <div className="inline-flex w-full sm:w-auto gap-1 rounded-lg border border-[#E6E8EE] bg-[#F8F9FB] p-1 mb-4" role="tablist">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={payTab === "qr"}
+                  onClick={() => setPayTab("qr")}
+                  className={`flex-1 sm:flex-none inline-flex h-8 items-center justify-center gap-1.5 rounded-md px-3 text-[13px] font-medium transition-colors cursor-pointer ${
+                    payTab === "qr"
+                      ? "bg-white text-[#0B1220] shadow-[0_1px_2px_rgba(11,18,32,0.08)]"
+                      : "text-[#697586] hover:text-[#0B1220]"
+                  }`}
+                >
+                  <QrCode className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{t.lankaQrTitle}</span>
+                </button>
+
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={payTab === "bank"}
+                  onClick={() => setPayTab("bank")}
+                  className={`flex-1 sm:flex-none inline-flex h-8 items-center justify-center gap-1.5 rounded-md px-3 text-[13px] font-medium transition-colors cursor-pointer ${
+                    payTab === "bank"
+                      ? "bg-white text-[#0B1220] shadow-[0_1px_2px_rgba(11,18,32,0.08)]"
+                      : "text-[#697586] hover:text-[#0B1220]"
+                  }`}
+                >
+                  <Building2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{t.bankTransferTitle}</span>
+                </button>
+              </div>
+
+              <div className="rounded-xl border border-[#E6E8EE] bg-[#F8F9FB] p-4 sm:p-5 mb-5">
+                {payTab === "qr" && !qrTampered ? (
+                  <div className="flex flex-col sm:flex-row items-center gap-5">
+                    <div className="rounded-xl border border-[#E6E8EE] bg-white p-2.5 shrink-0">
+                      <svg viewBox="0 0 100 100" width="112" height="112" aria-label="Verified LankaQR Payment Code">
+                        <rect width="100" height="100" fill="#ffffff" rx="6" />
+                        <rect x="10" y="10" width="24" height="24" fill="#0B1220" />
+                        <rect x="15" y="15" width="14" height="14" fill="#ffffff" />
+                        <rect x="19" y="19" width="6" height="6" fill="#0B1220" />
+                        <rect x="66" y="10" width="24" height="24" fill="#0B1220" />
+                        <rect x="71" y="15" width="14" height="14" fill="#ffffff" />
+                        <rect x="75" y="19" width="6" height="6" fill="#0B1220" />
+                        <rect x="10" y="66" width="24" height="24" fill="#0B1220" />
+                        <rect x="15" y="71" width="14" height="14" fill="#ffffff" />
+                        <rect x="19" y="75" width="6" height="6" fill="#0B1220" />
+                        <rect x="42" y="14" width="14" height="8" fill="#0B1220" />
+                        <rect x="42" y="28" width="8" height="14" fill="#0B1220" />
+                        <rect x="44" y="46" width="16" height="16" fill="#2563EB" />
+                        <rect x="66" y="46" width="22" height="8" fill="#0B1220" />
+                        <rect x="44" y="68" width="12" height="20" fill="#0B1220" />
+                        <rect x="64" y="66" width="24" height="10" fill="#0B1220" />
+                        <rect x="74" y="80" width="14" height="10" fill="#0B1220" />
+                      </svg>
+                    </div>
+                    <div className="text-center sm:text-left">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#EFF4FF] px-2.5 py-0.5 text-[11.5px] font-medium text-[#1D4ED8] mb-2">
+                        <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                        {t.qrVerifiedBadge}
+                      </span>
+                      <p className="text-[14px] text-[#0B1220] mb-2">
+                        Scan with any Sri Lankan bank app to pay <strong>{site.bankFallback.feeLkr}</strong>.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setQrTampered(true);
+                          setPayTab("bank");
+                        }}
+                        className="text-[12.5px] font-medium text-[#2563EB] hover:underline cursor-pointer bg-transparent border-0 p-0"
+                      >
+                        {t.simulateTamper}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex flex-col divide-y divide-[#E6E8EE] text-[13.5px]">
+                    {qrTampered && (
+                      <div className="pb-2.5 text-[12.5px] text-[#4B5565]">
+                        {t.qrLockedBadge}{" "}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setQrTampered(false);
+                            setPayTab("qr");
+                          }}
+                          className="ml-1 font-medium text-[#2563EB] hover:underline cursor-pointer bg-transparent border-0 p-0"
+                        >
+                          ({t.restoreQr})
+                        </button>
+                      </div>
+                    )}
+                    {[
+                      { label: "Bank", val: site.bankFallback.bankName, copyKey: null },
+                      { label: "Account Name", val: site.bankFallback.accountName, copyKey: null },
+                      { label: "Account No.", val: site.bankFallback.lkrAccount, copyKey: "acc" },
+                      { label: "SWIFT / BIC", val: site.bankFallback.swiftCode, copyKey: "swift" },
+                      { label: "Reference", val: bookingRef, copyKey: "ref" },
+                    ].map((row) => (
+                      <div key={row.label} className="flex flex-wrap items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0">
+                        <span className="text-[#697586]">{row.label}</span>
+                        <div className="flex items-center gap-2">
+                          <strong className="font-mono text-[13px] text-[#0B1220]">{row.val}</strong>
+                          {row.copyKey && (
+                            <button
+                              type="button"
+                              onClick={() => copyText(row.copyKey!, row.val)}
+                              className="inline-flex h-7 items-center gap-1 rounded-md border border-[#DCE1EA] bg-white px-2 text-[11.5px] font-medium text-[#364152] hover:border-[#2563EB] hover:text-[#2563EB] cursor-pointer"
+                            >
+                              {copiedField === row.copyKey ? (
+                                <>
+                                  <Check className="h-3 w-3 text-[#2563EB]" />
+                                  {ui.copied}
+                                </>
+                              ) : (
+                                <>
+                                  <Copy className="h-3 w-3" />
+                                  {ui.copy}
+                                </>
+                              )}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="flex flex-col sm:flex-row sm:items-end gap-3">
+                <div className="flex-1 flex flex-col gap-1">
+                  <label htmlFor="bk-slip" className="text-[12.5px] font-medium text-[#4B5565]">
+                    {t.slipLabel}
+                  </label>
+                  <input
+                    id="bk-slip"
+                    type="text"
+                    required
+                    value={slipRef}
+                    onChange={(e) => setSlipRef(e.target.value)}
+                    placeholder={t.slipPlaceholder}
+                    className="h-10 w-full rounded-lg border border-[#DCE1EA] bg-white px-3 text-[14px] text-[#0B1220] placeholder:text-[#9AA4B2]"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-[#0B1220] px-5 text-[14px] font-medium text-white hover:bg-[#1E293B] transition-colors cursor-pointer shrink-0"
+                >
+                  <span>{t.submitPaymentCta}</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+            </motion.form>
+          )}
+
+          {/* STEP 4: CONFIRMED */}
+          {step === "confirmed" && (
+            <motion.div
+              key="step-confirmed"
+              initial={{ opacity: 0, scale: 0.98 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.22 }}
+              className="p-6 sm:p-8 text-center max-w-lg mx-auto"
+            >
+              <div className="mx-auto mb-3 inline-flex h-12 w-12 items-center justify-center rounded-full bg-[#EFF4FF] text-[#2563EB]">
+                <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
+              </div>
+              <div className="font-mono text-[12px] font-semibold text-[#2563EB] mb-1.5">
+                {bookingRef}
+              </div>
+              <h3 className="font-heading text-[1.25rem] font-semibold text-[#0B1220] mb-2">
+                {t.confirmedTitle}
+              </h3>
+              <p className="text-[14px] leading-[1.6] text-[#4B5565] mb-5">{t.confirmedDesc}</p>
+
+              <div className="flex flex-wrap items-center justify-center gap-1.5 mb-5 text-[12.5px] font-medium text-[#364152]">
+                <span className="rounded-md bg-[#F8F9FB] border border-[#E6E8EE] px-2.5 py-1">
+                  {shortDate}
+                </span>
+                <span className="rounded-md bg-[#EFF4FF] text-[#1D4ED8] px-2.5 py-1">
+                  {selectedLocalTime}
+                </span>
+                <span className="rounded-md bg-[#F8F9FB] border border-[#E6E8EE] px-2.5 py-1">
+                  {topic}
+                </span>
+                <span className="rounded-md bg-[#F8F9FB] border border-[#E6E8EE] px-2.5 py-1 font-mono">
+                  Ref: {slipRef}
+                </span>
+              </div>
+
+              <p className="text-[12.5px] text-[#697586] mb-5">{email}</p>
+
               <button
                 type="button"
-                key={s}
-                disabled={!selectedDay}
-                onClick={() => setSelectedSlot(s)}
-                style={{
-                  padding: "0.62rem 1rem",
-                  borderRadius: "8px",
-                  border: isSelected ? "1px solid #E5E5E5" : "1px solid #2E2E2E",
-                  backgroundColor: isSelected ? "#E5E5E5" : "#121212",
-                  color: isSelected ? "#141414" : "#F5F5F5",
-                  fontSize: "0.84rem",
-                  fontWeight: isSelected ? 600 : 400,
-                  cursor: selectedDay ? "pointer" : "not-allowed",
-                  opacity: selectedDay ? 1 : 0.45,
+                onClick={() => {
+                  setStep("pick");
+                  setSlipRef("");
+                  setPdpaAccepted(false);
                 }}
+                className="inline-flex h-9 items-center justify-center rounded-lg border border-[#DCE1EA] bg-white px-4 text-[13.5px] font-medium text-[#0B1220] hover:bg-[#F8F9FB] cursor-pointer"
               >
-                {s}
+                {t.bookAnother}
               </button>
-            );
-          })}
-        </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
 
-      {/* Bottom Summary Bar */}
-      <div
-        style={{
-          padding: "1rem 1.5rem",
-          display: "flex",
-          flexWrap: "wrap",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: "1rem",
-          backgroundColor: "#141414",
-        }}
-      >
-        <span style={{ fontSize: "0.84rem", color: "#D4D4D4" }}>
-          {formattedDate && selectedSlot
-            ? `Your meeting is booked for ${formattedDate} at ${selectedSlot}.`
-            : "Select a date and time to continue."}
-        </span>
-
+      {/* Subtle Single-Line Human Alternative (Zero Extra Box Clutter) */}
+      <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13.5px] text-[#4B5565]">
+        <span>{ui.preferPersonTitle}</span>
         <a
-          href={requestHref}
-          aria-disabled={!selectedDay || !selectedSlot}
-          onClick={(e) => { if (!selectedDay || !selectedSlot) e.preventDefault(); }}
-          style={{
-            padding: "0.55rem 1.15rem",
-            borderRadius: "8px",
-            backgroundColor: "#1F1F1F",
-            border: "1px solid #3A3A3A",
-            color: "#FFFFFF",
-            fontSize: "0.82rem",
-            fontWeight: 500,
-            textDecoration: "none",
-            opacity: !selectedDay || !selectedSlot ? 0.5 : 1,
-          }}
+          href={site.whatsappHref}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex items-center gap-1.5 font-medium text-[#2563EB] hover:underline no-underline"
         >
-          Continue
+          <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>{ui.whatsappCta} →</span>
         </a>
       </div>
     </div>

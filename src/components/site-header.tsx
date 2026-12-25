@@ -1,117 +1,211 @@
 "use client";
 
+import { AnimatePresence, motion } from "motion/react";
+import { ArrowUpRight, Menu, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { site } from "@/data/site";
 import { localeLabels, locales, type Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/en";
-import { CloseIcon, MenuIcon } from "./icons";
 
 type Props = {
   lang: Locale;
   nav: Dictionary["nav"];
+  ui: Dictionary["ui"];
   siteName: string;
 };
 
-export function SiteHeader({ lang, nav, siteName }: Props) {
+const SECTION_IDS = ["services", "reach", "about", "process", "booking", "faq"] as const;
+
+export function SiteHeader({ lang, nav, ui, siteName }: Props) {
   const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const [activeId, setActiveId] = useState<string>("");
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 12);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  useEffect(() => {
+    if (typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            setActiveId(entry.target.id);
+          }
+        }
+      },
+      { rootMargin: "-30% 0px -55% 0px" },
+    );
+
+    for (const id of SECTION_IDS) {
+      const el = document.getElementById(id);
+      if (el) observer.observe(el);
+    }
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
 
   const links = [
-    { href: "#overview", label: nav.about },
-    { href: "#services", label: nav.services },
-    { href: "#process", label: nav.process },
-    { href: "#reach", label: nav.reach },
-    { href: "#faq", label: nav.faq },
+    { id: "services", href: "#services", label: nav.services },
+    { id: "reach", href: "#reach", label: nav.reach },
+    { id: "about", href: "#about", label: nav.about },
+    { id: "faq", href: "#faq", label: nav.faq },
   ];
 
   return (
-    <header className="hm-header">
-      <div className="hm-container hm-header-inner">
-        <div className="hm-brand-group">
-          <a className="hm-brand" href="#top" aria-label={siteName}>
+    <header
+      className={`sticky top-0 z-50 transition-all duration-200 ${
+        scrolled
+          ? "bg-white/90 backdrop-blur-md border-b border-[#E6E8EE] shadow-[0_1px_12px_rgba(11,18,32,0.04)]"
+          : "bg-white/80 backdrop-blur-sm border-b border-transparent"
+      }`}
+    >
+      <div className="mx-auto flex h-16 max-w-[1140px] items-center justify-between gap-4 px-4 sm:px-6">
+        {/* Clean Minimal Wordmark */}
+        <a
+          href="#top"
+          className="flex items-center gap-2.5 no-underline group"
+          aria-label={siteName}
+        >
+          <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#0B1220] text-[12px] font-bold tracking-tight text-white">
+            FL
+          </span>
+          <span className="font-heading text-[16px] font-semibold tracking-[-0.02em] text-[#0B1220]">
             {siteName}
-          </a>
-          <span className="hm-brand-sub">Colombo &middot; Corporate &amp; Cross-Border Law</span>
-        </div>
+          </span>
+        </a>
 
-        <nav className="hm-nav" aria-label="Primary">
-          {links.map((l) => (
-            <a key={l.href} href={l.href}>
-              {l.label}
-            </a>
-          ))}
+        {/* Clean Centered Desktop Nav */}
+        <nav className="hidden md:flex items-center gap-1" aria-label="Primary">
+          {links.map((l) => {
+            const isActive = activeId === l.id;
+            return (
+              <a
+                key={l.href}
+                href={l.href}
+                className={`rounded-lg px-3 py-1.5 text-[14px] font-medium transition-colors no-underline ${
+                  isActive
+                    ? "text-[#0B1220] bg-[#F3F5F8]"
+                    : "text-[#4B5565] hover:text-[#0B1220] hover:bg-[#F8F9FB]"
+                }`}
+              >
+                {l.label}
+              </a>
+            );
+          })}
         </nav>
 
-        <div className="hm-header-right">
-          <div className="hm-lang-switch" role="group" aria-label={nav.language}>
-            {locales.map((l) => (
-              <Link
-                key={l}
-                href={`/${l}`}
-                hrefLang={l}
-                lang={l}
-                aria-current={l === lang ? "true" : undefined}
-                title={localeLabels[l].name}
-              >
-                {localeLabels[l].short}
-              </Link>
-            ))}
+        {/* Right: Compact Language Switcher + Sleek CTA */}
+        <div className="flex items-center gap-2.5 shrink-0">
+          <div
+            className="inline-flex items-center rounded-lg border border-[#E6E8EE] bg-[#F8F9FB] p-0.5"
+            role="group"
+            aria-label={nav.language}
+          >
+            {locales.map((l) => {
+              const active = l === lang;
+              return (
+                <Link
+                  key={l}
+                  href={`/${l}`}
+                  hrefLang={l}
+                  lang={l}
+                  aria-current={active ? "true" : undefined}
+                  title={localeLabels[l].name}
+                  className={`inline-flex h-7 min-w-[30px] items-center justify-center rounded-md px-2 text-[12px] font-medium transition-all no-underline ${
+                    active
+                      ? "bg-white text-[#0B1220] shadow-[0_1px_2px_rgba(11,18,32,0.08)]"
+                      : "text-[#697586] hover:text-[#0B1220]"
+                  }`}
+                >
+                  {localeLabels[l].short}
+                </Link>
+              );
+            })}
           </div>
 
-          <a href="#booking" className="btn-accent hm-header-cta">
-            {nav.book}
+          <a
+            href="#booking"
+            className="hidden md:inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#0B1220] px-4 text-[13.5px] font-medium text-white hover:bg-[#1E293B] transition-colors no-underline"
+          >
+            <span>{nav.book}</span>
+            <ArrowUpRight className="h-3.5 w-3.5 opacity-80" aria-hidden="true" />
           </a>
 
           <button
             type="button"
-            className="hm-menu-toggle"
+            className="inline-flex md:hidden h-9 w-9 items-center justify-center rounded-lg border border-[#E6E8EE] bg-white text-[#0B1220] cursor-pointer"
             aria-expanded={open}
             aria-controls="mobile-nav"
             aria-label={open ? nav.close : nav.menu}
             onClick={() => setOpen((v) => !v)}
           >
-            {open ? <CloseIcon /> : <MenuIcon />}
+            {open ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
           </button>
         </div>
       </div>
 
-      {open && (
-        <div
-          id="mobile-nav"
-          style={{
-            borderTop: "1px solid var(--border-subtle)",
-            padding: "1rem 1.5rem 1.5rem",
-            background: "var(--bg-primary)",
-          }}
-        >
-          <nav
-            aria-label="Mobile"
-            style={{ display: "flex", flexDirection: "column", gap: "0.85rem" }}
+      {/* Sleek Mobile Menu Drawer */}
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            id="mobile-nav"
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+            className="overflow-hidden border-t border-[#E6E8EE] bg-white md:hidden"
           >
-            {links.map((l) => (
-              <a
-                key={l.href}
-                href={l.href}
-                onClick={() => setOpen(false)}
-                style={{
-                  color: "var(--text-primary)",
-                  textDecoration: "none",
-                  fontSize: "0.95rem",
-                  fontWeight: 500,
-                }}
-              >
-                {l.label}
-              </a>
-            ))}
-          </nav>
-        </div>
-      )}
+            <div className="mx-auto max-w-[1140px] px-4 py-4 flex flex-col gap-1">
+              <nav className="flex flex-col" aria-label="Mobile">
+                {links.map((l) => (
+                  <a
+                    key={l.href}
+                    href={l.href}
+                    onClick={() => setOpen(false)}
+                    className="flex h-11 items-center justify-between rounded-lg px-2 text-[15px] font-medium text-[#0B1220] hover:bg-[#F8F9FB] no-underline"
+                  >
+                    <span>{l.label}</span>
+                    <span className="text-[#9AA4B2]" aria-hidden="true">→</span>
+                  </a>
+                ))}
+              </nav>
+
+              <div className="mt-3 grid grid-cols-2 gap-2 pt-3 border-t border-[#E6E8EE]">
+                <a
+                  href="#booking"
+                  onClick={() => setOpen(false)}
+                  className="inline-flex h-10 items-center justify-center rounded-lg bg-[#0B1220] px-4 text-[13.5px] font-medium text-white no-underline"
+                >
+                  {nav.book}
+                </a>
+                <a
+                  href={site.whatsappHref}
+                  target="_blank"
+                  rel="noreferrer"
+                  onClick={() => setOpen(false)}
+                  className="inline-flex h-10 items-center justify-center rounded-lg border border-[#E6E8EE] bg-[#F8F9FB] px-4 text-[13.5px] font-medium text-[#0B1220] no-underline"
+                >
+                  {ui.mobileWhatsapp}
+                </a>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </header>
   );
 }
