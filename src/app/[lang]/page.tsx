@@ -91,11 +91,6 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
                 <li>
                   <PrivacyNotice label={t.footer.privacyLink} />
                 </li>
-                <li>
-                  <Link href={`/${lang}/admin`} className="text-white/55 hover:text-white no-underline">
-                    {t.footer.adminLink}
-                  </Link>
-                </li>
               </ul>
             </div>
 
@@ -128,7 +123,13 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
             <span>
               &copy; 2026 {site.name}. {t.footer.rights}
             </span>
-            <span className="md:pr-12">{t.footer.location}</span>
+            <div className="flex items-center gap-4 md:pr-12">
+              <Link href={`/${lang}/admin`} className="text-white/40 hover:text-white/75 no-underline text-[12px]">
+                {t.footer.adminLink}
+              </Link>
+              <span aria-hidden="true" className="text-white/20">·</span>
+              <span>{t.footer.location}</span>
+            </div>
           </div>
         </div>
       </footer>

@@ -63,6 +63,7 @@ export function SiteHeader({ lang, nav, ui, siteName }: Props) {
     { id: "services", href: "#services", label: nav.services },
     { id: "reach", href: "#reach", label: nav.reach },
     { id: "about", href: "#about", label: nav.about },
+    { id: "process", href: "#process", label: nav.process },
     { id: "faq", href: "#faq", label: nav.faq },
   ];
 

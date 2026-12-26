@@ -13,7 +13,6 @@ import {
   Clock,
   Copy,
   Loader2,
-  MessageCircle,
   QrCode,
   ShieldCheck,
 } from "lucide-react";
@@ -1011,19 +1010,6 @@ export function CalBooking({ firmName, email, practiceAreas, selectedTopic, t, u
             </motion.div>
           )}
         </AnimatePresence>
-      </div>
-
-      <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13.5px] text-[#4B5565]">
-        <span>{ui.preferPersonTitle}</span>
-        <a
-          href={site.whatsappHref}
-          target="_blank"
-          rel="noreferrer"
-          className="inline-flex items-center gap-1.5 font-medium text-[#2563EB] hover:underline no-underline"
-        >
-          <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>{ui.whatsappCta} →</span>
-        </a>
       </div>
     </div>
   );

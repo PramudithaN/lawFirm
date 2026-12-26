@@ -32,12 +32,12 @@ export function MatterExplorer({
   onBookTopic,
 }: Props) {
   const safeIdx = Math.max(0, Math.min(activeIdx, services.items.length - 1));
-  const [activeTitle, activeDesc] = services.items[safeIdx];
+  const [activeTitle] = services.items[safeIdx];
   const activeExamples = services.examples[safeIdx] ?? [];
   const ActiveIcon = ICONS[safeIdx] ?? Scale;
 
   return (
-    <section id="services" className="py-12 sm:py-20 bg-[#F8F9FB] border-t border-[#E6E8EE]">
+    <section id="services" className="py-12 sm:py-16 bg-[#F8F9FB] border-t border-[#E6E8EE]">
       <div className="mx-auto max-w-[1140px] px-4 sm:px-6">
         <motion.div
           initial={{ opacity: 0, y: 8 }}
@@ -106,7 +106,7 @@ export function MatterExplorer({
                       >
                         {title}
                       </div>
-                      <div className="text-[13px] text-[#697586] truncate mt-0.5">
+                      <div className="text-[13px] text-[#697586] leading-snug mt-0.5">
                         {desc}
                       </div>
                     </div>
@@ -181,7 +181,7 @@ export function MatterExplorer({
                   exit={{ opacity: 0, y: -6 }}
                   transition={{ duration: 0.2 }}
                 >
-                  <div className="flex items-center gap-3 mb-4">
+                  <div className="flex items-center gap-3 pb-5 mb-5 border-b border-[#E6E8EE]">
                     <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#EFF4FF] text-[#2563EB]">
                       <ActiveIcon className="h-5 w-5" aria-hidden="true" />
                     </span>
@@ -194,10 +194,6 @@ export function MatterExplorer({
                       </h3>
                     </div>
                   </div>
-
-                  <p className="text-[15px] leading-[1.6] text-[#4B5565] pb-5 mb-5 border-b border-[#E6E8EE]">
-                    {activeDesc}
-                  </p>
 
                   <div className="text-[12px] font-semibold uppercase tracking-wider text-[#697586] mb-3.5">
                     {ui.examplesHeading}

@@ -49,25 +49,22 @@ export function FaqAccordion({ faq, contact, ui }: Props) {
   const otherChannels = site.channels.filter((c) => c.id !== "whatsapp");
 
   return (
-    <section id="faq" className="py-12 sm:py-20 bg-white border-t border-[#E6E8EE]">
+    <section id="faq" className="py-12 sm:py-16 bg-white border-t border-[#E6E8EE]">
       <div className="mx-auto max-w-[1140px] px-4 sm:px-6">
         {/* Clean Section Header */}
         <motion.div
           initial={{ opacity: 0, y: 8 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.05 }}
-          transition={{ duration: 0.3 }}
-          className="max-w-xl mb-10"
+          viewport={{ once: true, amount: "some" }}
+          transition={{ duration: 0.25 }}
+          className="max-w-xl mb-8"
         >
-          <p className="text-[12px] font-semibold uppercase tracking-wider text-[#2563EB] tabular-nums mb-2.5">
+          <p className="text-[12px] font-semibold uppercase tracking-wider text-[#2563EB] tabular-nums mb-2">
             {faq.eyebrow}
           </p>
-          <h2 className="font-heading text-[1.75rem] sm:text-[2.2rem] font-semibold leading-[1.15] tracking-[-0.028em] text-[#0B1220] mb-2.5">
+          <h2 className="font-heading text-[1.75rem] sm:text-[2.2rem] font-semibold leading-[1.15] tracking-[-0.028em] text-[#0B1220] m-0">
             {faq.title}
           </h2>
-          <p className="text-[15px] leading-[1.6] text-[#4B5565] m-0">
-            {contact.text}
-          </p>
         </motion.div>
 
         {/* Balanced 7/5 Split: Elevated Numbered FAQ Cards (Left) + Obsidian Direct Desk Card (Right) */}
@@ -142,7 +139,7 @@ export function FaqAccordion({ faq, contact, ui }: Props) {
 
           {/* Right: Sleek Obsidian Direct Chambers Concierge Card */}
           <div className="lg:col-span-5 lg:sticky lg:top-24">
-            <div className="relative overflow-hidden rounded-2xl border border-[#1E293B] bg-[#0B1220] p-6 text-white shadow-[0_20px_50px_rgba(11,18,32,0.14)]">
+            <div className="relative overflow-hidden rounded-2xl border border-[#1E293B] bg-[#0B1220] p-5 text-white shadow-[0_20px_50px_rgba(11,18,32,0.14)]">
               {/* Subtle Radial Sapphire Ambient Glow */}
               <div
                 aria-hidden="true"
@@ -150,20 +147,20 @@ export function FaqAccordion({ faq, contact, ui }: Props) {
               />
 
               <div className="relative z-10">
-                <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                  <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-white/10 px-2.5 py-0.5 text-[11.5px] font-medium text-[#93C5FD]">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                  <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-medium text-[#93C5FD]">
                     <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#3B82F6]" />
                     {contact.eyebrow}
                   </span>
-                  <span className="text-[12px] text-white/55 whitespace-nowrap">
+                  <span className="text-[11.5px] text-white/55 whitespace-nowrap">
                     {site.leadCounsel.languages}
                   </span>
                 </div>
 
-                <h3 className="font-heading text-[19px] font-semibold text-white leading-snug mb-1.5">
+                <h3 className="font-heading text-[18px] font-semibold text-white leading-snug mb-1">
                   {contact.title}
                 </h3>
-                <p className="text-[13.5px] leading-[1.6] text-white/68 mb-5">
+                <p className="text-[13px] leading-[1.5] text-white/68 mb-3.5">
                   {ui.preferPersonText}
                 </p>
 
@@ -173,22 +170,22 @@ export function FaqAccordion({ faq, contact, ui }: Props) {
                     href={whatsapp.href}
                     target="_blank"
                     rel="noreferrer"
-                    className="group flex items-center justify-between gap-3 rounded-xl bg-white px-4 py-3 text-[#0B1220] shadow-sm hover:bg-[#F3F5F8] transition-colors no-underline mb-3"
+                    className="group flex items-center justify-between gap-3 rounded-xl bg-white px-3.5 py-2.5 text-[#0B1220] shadow-sm hover:bg-[#F3F5F8] transition-colors no-underline mb-2.5"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#EFF4FF] text-[#2563EB]">
+                      <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#EFF4FF] text-[#2563EB]">
                         <MessageCircle className="h-4 w-4" aria-hidden="true" />
                       </span>
                       <div className="min-w-0">
-                        <div className="text-[13.5px] font-semibold leading-tight text-[#0B1220]">
+                        <div className="text-[13px] font-semibold leading-tight text-[#0B1220]">
                           {whatsapp.label}
                         </div>
-                        <div className="text-[12.5px] text-[#4B5565] tabular-nums mt-0.5">
+                        <div className="text-[12px] text-[#4B5565] tabular-nums mt-0.5">
                           {whatsapp.value}
                         </div>
                       </div>
                     </div>
-                    <span className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-[#2563EB] shrink-0">
+                    <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#2563EB] shrink-0">
                       <span>Chat</span>
                       <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
                     </span>
@@ -196,7 +193,7 @@ export function FaqAccordion({ faq, contact, ui }: Props) {
                 )}
 
                 {/* Secondary Channels 2x2 Glass Grid (Viber, WeChat, Kakao & LINE, Email) */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-3.5">
                   {otherChannels.map((ch) => {
                     const Icon =
                       SECONDARY_ICONS[ch.id as Exclude<ContactChannel["id"], "whatsapp">];
@@ -209,18 +206,18 @@ export function FaqAccordion({ faq, contact, ui }: Props) {
                           href={ch.href}
                           target="_blank"
                           rel="noreferrer"
-                          className="group flex flex-col justify-between rounded-xl border border-white/10 bg-white/[0.04] p-3 hover:border-white/20 hover:bg-white/[0.08] transition-colors no-underline"
+                          className="group flex flex-col justify-between rounded-xl border border-white/10 bg-white/[0.04] p-2.5 hover:border-white/20 hover:bg-white/[0.08] transition-colors no-underline"
                         >
-                          <div className="flex items-center justify-between gap-2 mb-2">
-                            <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-white/10 text-white/85 group-hover:text-[#93C5FD]">
+                          <div className="flex items-center justify-between gap-2 mb-1.5">
+                            <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-white/10 text-white/85 group-hover:text-[#93C5FD]">
                               <Icon className="h-3.5 w-3.5" aria-hidden="true" />
                             </span>
                             <ArrowUpRight className="h-3.5 w-3.5 text-white/45 group-hover:text-white transition-colors" aria-hidden="true" />
                           </div>
-                          <div className="text-[13px] font-semibold text-white leading-tight">
+                          <div className="text-[12.5px] font-semibold text-white leading-tight">
                             {ch.label}
                           </div>
-                          <div className="text-[12px] text-white/60 tabular-nums truncate mt-0.5">
+                          <div className="text-[11.5px] text-white/60 tabular-nums truncate mt-0.5">
                             {ch.value}
                           </div>
                         </a>
@@ -232,14 +229,14 @@ export function FaqAccordion({ faq, contact, ui }: Props) {
                         key={ch.id}
                         type="button"
                         onClick={() => handleCopy(ch.id, ch.value)}
-                        className="group flex flex-col justify-between rounded-xl border border-white/10 bg-white/[0.04] p-3 text-left hover:border-white/20 hover:bg-white/[0.08] transition-colors cursor-pointer"
+                        className="group flex flex-col justify-between rounded-xl border border-white/10 bg-white/[0.04] p-2.5 text-left hover:border-white/20 hover:bg-white/[0.08] transition-colors cursor-pointer"
                       >
-                        <div className="flex items-center justify-between gap-2 w-full mb-2">
-                          <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-white/10 text-white/85 group-hover:text-[#93C5FD]">
+                        <div className="flex items-center justify-between gap-2 w-full mb-1.5">
+                          <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-white/10 text-white/85 group-hover:text-[#93C5FD]">
                             <Icon className="h-3.5 w-3.5" aria-hidden="true" />
                           </span>
                           <span
-                            className={`inline-flex items-center gap-1 text-[11px] font-medium ${
+                            className={`inline-flex items-center gap-1 text-[10.5px] font-medium ${
                               isCopied ? "text-[#93C5FD]" : "text-white/45 group-hover:text-white/80"
                             }`}
                           >
@@ -256,10 +253,10 @@ export function FaqAccordion({ faq, contact, ui }: Props) {
                             )}
                           </span>
                         </div>
-                        <div className="text-[13px] font-semibold text-white leading-tight truncate w-full">
+                        <div className="text-[12.5px] font-semibold text-white leading-tight truncate w-full">
                           {ch.label}
                         </div>
-                        <div className="text-[12px] text-white/60 tabular-nums truncate w-full mt-0.5">
+                        <div className="text-[11.5px] text-white/60 tabular-nums truncate w-full mt-0.5">
                           {ch.value}
                         </div>
                       </button>
@@ -270,14 +267,14 @@ export function FaqAccordion({ faq, contact, ui }: Props) {
                   <button
                     type="button"
                     onClick={() => handleCopy("email", site.email)}
-                    className="group flex flex-col justify-between rounded-xl border border-white/10 bg-white/[0.04] p-3 text-left hover:border-white/20 hover:bg-white/[0.08] transition-colors cursor-pointer"
+                    className="group flex flex-col justify-between rounded-xl border border-white/10 bg-white/[0.04] p-2.5 text-left hover:border-white/20 hover:bg-white/[0.08] transition-colors cursor-pointer"
                   >
-                    <div className="flex items-center justify-between gap-2 w-full mb-2">
-                      <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-white/10 text-white/85 group-hover:text-[#93C5FD]">
+                    <div className="flex items-center justify-between gap-2 w-full mb-1.5">
+                      <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-white/10 text-white/85 group-hover:text-[#93C5FD]">
                         <Mail className="h-3.5 w-3.5" aria-hidden="true" />
                       </span>
                       <span
-                        className={`inline-flex items-center gap-1 text-[11px] font-medium ${
+                        className={`inline-flex items-center gap-1 text-[10.5px] font-medium ${
                           copiedKey === "email"
                             ? "text-[#93C5FD]"
                             : "text-white/45 group-hover:text-white/80"
@@ -296,17 +293,17 @@ export function FaqAccordion({ faq, contact, ui }: Props) {
                         )}
                       </span>
                     </div>
-                    <div className="text-[13px] font-semibold text-white leading-tight truncate w-full">
+                    <div className="text-[12.5px] font-semibold text-white leading-tight truncate w-full">
                       {contact.email}
                     </div>
-                    <div className="text-[12px] text-white/60 truncate w-full mt-0.5">
+                    <div className="text-[11.5px] text-white/60 truncate w-full mt-0.5">
                       {site.email}
                     </div>
                   </button>
                 </div>
 
                 {/* Subtle Chambers Address Footer */}
-                <div className="flex items-start gap-2 pt-4 border-t border-white/10 text-[12px] text-white/55">
+                <div className="flex items-start gap-2 pt-3 border-t border-white/10 text-[11.5px] text-white/55">
                   <MapPin className="h-3.5 w-3.5 text-[#60A5FA] shrink-0 mt-0.5" aria-hidden="true" />
                   <span>{site.address}</span>
                 </div>

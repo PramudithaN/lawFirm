@@ -60,8 +60,8 @@ export function HomeExperience({ t }: Props) {
             <motion.div
               initial={{ opacity: 0, y: 10 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.1 }}
-              transition={{ duration: 0.35 }}
+              viewport={{ once: true, amount: "some" }}
+              transition={{ duration: 0.28 }}
               className="lg:col-span-7"
             >
               <p className="text-[12px] font-semibold uppercase tracking-wider tabular-nums text-[#60A5FA] mb-3">
@@ -94,8 +94,8 @@ export function HomeExperience({ t }: Props) {
             <motion.div
               initial={{ opacity: 0, y: 10 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.1 }}
-              transition={{ duration: 0.35, delay: 0.08 }}
+              viewport={{ once: true, amount: "some" }}
+              transition={{ duration: 0.28, delay: 0.05 }}
               className="lg:col-span-5"
             >
               <CredentialsModal
@@ -110,13 +110,13 @@ export function HomeExperience({ t }: Props) {
       </section>
 
       {/* 5. 04 · How It Works */}
-      <section id="process" className="py-12 sm:py-20 bg-white overflow-x-clip">
+      <section id="process" className="py-12 sm:py-16 bg-white overflow-x-clip">
         <div className="mx-auto max-w-[1140px] px-4 sm:px-6">
           <motion.div
             initial={{ opacity: 0, y: 10 }}
             whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.1 }}
-            transition={{ duration: 0.35 }}
+            viewport={{ once: true, amount: "some" }}
+            transition={{ duration: 0.28 }}
             className="max-w-xl"
           >
             <p className="text-[12px] font-semibold uppercase tracking-wider tabular-nums text-[#2563EB] mb-2.5">
@@ -137,13 +137,13 @@ export function HomeExperience({ t }: Props) {
       </section>
 
       {/* 6. 05 · Consultations */}
-      <section id="booking" className="py-12 sm:py-20 bg-[#F8F9FB] border-t border-[#E6E8EE] overflow-x-clip">
+      <section id="booking" className="py-12 sm:py-16 bg-[#F8F9FB] border-t border-[#E6E8EE] overflow-x-clip">
         <div className="mx-auto max-w-[1140px] px-4 sm:px-6">
           <motion.div
             initial={{ opacity: 0, y: 10 }}
             whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.1 }}
-            transition={{ duration: 0.35 }}
+            viewport={{ once: true, amount: "some" }}
+            transition={{ duration: 0.28 }}
             className="max-w-xl"
           >
             <p className="text-[12px] font-semibold uppercase tracking-wider tabular-nums text-[#2563EB] mb-2.5">

@@ -127,7 +127,7 @@ export function ReachMap({ reach, ui }: Props) {
   const representativeHubs = new Set(["london", "dubai", "tokyo", "sydney"]);
 
   return (
-    <section id="reach" className="py-12 sm:py-20 bg-white border-t border-[#E6E8EE]">
+    <section id="reach" className="py-12 sm:py-16 bg-white border-t border-[#E6E8EE]">
       <div className="mx-auto max-w-[1140px] px-4 sm:px-6">
         <motion.div
           initial={{ opacity: 0, y: 8 }}
@@ -181,12 +181,12 @@ export function ReachMap({ reach, ui }: Props) {
         </motion.div>
 
         <div className="rounded-2xl border border-[#E6E8EE] bg-[#F8F9FB] overflow-hidden">
-          <div className="p-3 sm:p-6">
+          <div className="p-3 sm:p-4">
             <svg
               viewBox={`0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`}
               role="img"
               aria-label={reach.mapLabel}
-              className="w-full h-auto block max-h-[450px]"
+              className="w-full h-auto block max-h-[360px]"
             >
               {/* Crisp Vector World Landmass (Exact Same Natural Earth Projection) */}
               <g fill="#E3E8F0" stroke="#F8F9FB" strokeWidth={0.65} strokeLinejoin="round">
@@ -331,19 +331,26 @@ export function ReachMap({ reach, ui }: Props) {
             </svg>
           </div>
 
-          <div className="border-t border-[#E6E8EE] bg-white px-5 py-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[13.5px] shrink-0">
-              <span className="inline-flex items-center gap-1.5 text-[#4B5565] whitespace-nowrap">
-                <Clock className="h-3.5 w-3.5 text-[#2563EB]" aria-hidden="true" />
-                {ui.colomboTimeNow}:{" "}
-                {clocks === null ? (
-                  <span className="inline-block h-4 w-16 rounded bg-[#EEF1F6] animate-pulse" />
-                ) : (
-                  <strong className="font-semibold tabular-nums text-[#0B1220]">
-                    {clocks.colombo}
-                  </strong>
-                )}
-              </span>
+          <div className="border-t border-[#E6E8EE] bg-white px-4 py-3 flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13px] shrink-0">
+              {selected !== "all" ? (
+                <span className="inline-flex items-center gap-1.5 text-[#4B5565] whitespace-nowrap">
+                  <Clock className="h-3.5 w-3.5 text-[#2563EB]" aria-hidden="true" />
+                  {ui.colomboTimeNow}:{" "}
+                  {clocks === null ? (
+                    <span className="inline-block h-4 w-16 rounded bg-[#EEF1F6] animate-pulse" />
+                  ) : (
+                    <strong className="font-semibold tabular-nums text-[#0B1220]">
+                      {clocks.colombo}
+                    </strong>
+                  )}
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-[#697586] whitespace-nowrap">
+                  <Clock className="h-3.5 w-3.5 text-[#2563EB]" aria-hidden="true" />
+                  14 {reach.countLabel}
+                </span>
+              )}
               {activeRegionClock && (
                 <span className="inline-flex items-center gap-1.5 text-[#4B5565]">
                   {activeRegionClock.city}:{" "}
@@ -358,14 +365,14 @@ export function ReachMap({ reach, ui }: Props) {
               )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1">
               {selected === "hq" ? (
-                <span className="text-[13.5px] text-[#4B5565]">{reach.homeText}</span>
+                <span className="text-[13px] text-[#4B5565]">{reach.homeText}</span>
               ) : (
                 activeCountries.map((country) => (
                   <span
                     key={country}
-                    className="rounded-md bg-[#F8F9FB] border border-[#E6E8EE] px-2.5 py-0.5 text-[12.5px] font-medium text-[#364152]"
+                    className="rounded-md bg-[#F8F9FB] border border-[#E6E8EE] px-2 py-0.5 text-[12px] font-medium text-[#364152]"
                   >
                     {country}
                   </span>

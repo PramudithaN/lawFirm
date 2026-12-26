@@ -109,7 +109,7 @@ export function HeroSection({ hero, ui }: Props) {
                 href={site.whatsappHref}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-[#E6E8EE] bg-white px-4 text-[14px] font-medium text-[#0B1220] hover:border-[#CDD5DF] hover:bg-[#F8F9FB] transition-colors no-underline"
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-transparent bg-transparent px-3.5 text-[14px] font-medium text-[#364152] hover:bg-[#F3F5F8] hover:text-[#0B1220] transition-colors no-underline"
               >
                 <MessageCircle className="h-4 w-4 text-[#2563EB]" aria-hidden="true" />
                 <span>{ui.whatsappCta}</span>
@@ -159,18 +159,18 @@ export function HeroSection({ hero, ui }: Props) {
               />
               <div
                 aria-hidden="true"
-                className="absolute inset-0 bg-gradient-to-t from-[#0B1220]/70 via-transparent to-transparent"
+                className="absolute inset-0 bg-gradient-to-t from-[#0B1220]/88 via-[#0B1220]/30 to-transparent"
               />
               <div className="absolute bottom-4 left-4 right-4 flex items-end justify-between gap-4 text-white">
                 <div>
-                  <div className="text-[11px] font-semibold uppercase tracking-wider text-white/75">
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-white/85 drop-shadow-sm">
                     Colombo 12 · Hulftsdorp Chambers
                   </div>
-                  <div className="text-[14.5px] font-medium">
+                  <div className="text-[14.5px] font-semibold drop-shadow-sm">
                     {site.leadCounsel.name}
                   </div>
                 </div>
-                <span className="hidden sm:inline-flex items-center rounded-full bg-white/15 px-3 py-1 text-[11.5px] font-medium tabular-nums text-white backdrop-blur-md border border-white/15">
+                <span className="hidden sm:inline-flex items-center rounded-full bg-[#0B1220]/65 px-3 py-1 text-[11.5px] font-medium tabular-nums text-white backdrop-blur-md border border-white/20">
                   {site.coordinates}
                 </span>
               </div>
